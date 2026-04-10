@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Situation Analysis - Stablecoin Reserve Project</title>
+  <style>
+    :root {
+      --bg: #f7f0df;
+      --paper: #fffdf8;
+      --card: #fffdfc;
+      --ink: #072c1b;
+      --muted: #4d5b55;
+      --accent: #ffb43b;
+      --accent-soft: rgba(255, 197, 84, 0.22);
+      --line: #121212;
+      --grid: rgba(7, 44, 27, 0.08);
+      --shadow: 0 16px 40px rgba(7, 44, 27, 0.08);
+      --radius-xl: 32px;
+      --radius-lg: 24px;
+      --radius-md: 18px;
+
+      --usdc: #0b0b6f;
+      --dai: #5c9ae6;
+      --busd: #f8c24f;
+      --tusd: #bcc1ca;
+      --usdt: #d87b2d;
+
+      --wp--preset--spacing--50: 24px;
+      --wp--preset--spacing--60: 36px;
+
+      --wp--style--root--padding-top: 0px;
+      --wp--style--root--padding-right: var(--wp--preset--spacing--50);
+      --wp--style--root--padding-bottom: 0px;
+      --wp--style--root--padding-left: var(--wp--preset--spacing--50);
+
+      --wp--style--block-gap: 1.2rem;
+      --wp--style--global--content-size: 645px;
+      --wp--style--global--wide-size: 1340px;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 700ms ease, transform 700ms ease;
+    }
+
+    .reveal.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    /* Floating Nav Button */
+    .nav-toggle {
+      position: fixed;
+      left: 22px;
+      bottom: 22px;
+      width: 58px;
+      height: 58px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(12px);
+      border-radius: 18px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 1300;
+      transition: 0.25s ease;
+    }
+
+    .nav-toggle:hover {
+      transform: translateY(-2px) scale(1.02);
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .nav-toggle .bars {
+      width: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-toggle .bars span {
+      display: block;
+      height: 2.5px;
+      background: #ffffff;
+      border-radius: 999px;
+    }
+
+    /* Sidebar */
+    .sidebar-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.32);
+      opacity: 0;
+      visibility: hidden;
+      transition: 0.25s ease;
+      z-index: 1190;
+    }
+
+    .sidebar-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 350px;
+      max-width: calc(100vw - 32px);
+      height: 100vh;
+      background: rgba(255, 255, 255, 0.96);
+      color: #111111;
+      transform: translateX(-105%);
+      transition: 0.28s ease;
+      z-index: 1200;
+      box-shadow: 18px 0 40px rgba(0, 0, 0, 0.18);
+      display: flex;
+      flex-direction: column;
+      padding: 26px 20px 24px;
+      overflow-y: auto;
+    }
+
+    .sidebar.active {
+      transform: translateX(0);
+    }
+
+    .sidebar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .sidebar-title {
+      font-size: 18px;
+      line-height: 1.3;
+      font-weight: 800;
+      color: #111111;
+    }
+
+    .sidebar-close {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      background: #f3f4f6;
+      color: #111;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-weight: 900;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-group {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      background: #ffffff;
+    }
+
+    .nav-main {
+      display: block;
+      padding: 14px 14px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #111111;
+      background: #ffffff;
+      transition: 0.2s ease;
+    }
+
+    .nav-main:hover {
+      background: #f5f7fa;
+    }
+
+    .nav-sub {
+      padding: 0 0 10px 0;
+      background: #ffffff;
+    }
+
+    .nav-sub a {
+      display: block;
+      padding: 10px 14px 10px 26px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #111111;
+      transition: 0.2s ease;
+    }
+
+    .nav-sub a:hover {
+      background: #f5f7fa;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 18px;
+      color: #5f6b77;
+      font-size: 12px;
+      line-height: 1.7;
+      font-weight: 700;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Trebuchet MS", "Gill Sans", "Gill Sans MT", "Arial Rounded MT Bold", Arial, sans-serif;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      overflow-x: hidden;
+      line-height: 1.4;
+      background-image:
+        linear-gradient(to right, transparent 0, transparent calc(50% - 1px), rgba(7, 44, 27, 0.03) calc(50% - 1px), rgba(7, 44, 27, 0.03) calc(50% + 1px), transparent calc(50% + 1px)),
+        linear-gradient(to bottom, transparent 0, transparent calc(100% - 120px), rgba(7, 44, 27, 0.05) calc(100% - 120px), rgba(7, 44, 27, 0.05) 100%);
+      background-attachment: fixed;
+    }
+
+    .block-editor-block-list__layout {
+      position: relative;
+    }
+
+    .block-editor-block-list__layout.is-root-container>.alignfull {
+      max-width: none;
+    }
+
+    .block-editor-block-list__layout .block-editor-block-list__block {
+      overflow-wrap: break-word;
+      pointer-events: auto;
+      position: relative;
+    }
+
+    :root :where(.is-layout-constrained)>* {
+      margin-block-start: 1.2rem;
+      margin-block-end: 0;
+    }
+
+    .has-global-padding {
+      padding-right: var(--wp--style--root--padding-right);
+      padding-left: var(--wp--style--root--padding-left);
+    }
+
+    .has-global-padding>.alignfull {
+      margin-right: calc(var(--wp--style--root--padding-right) * -1);
+      margin-left: calc(var(--wp--style--root--padding-left) * -1);
+    }
+
+    .wp-block-group {
+      box-sizing: border-box;
+    }
+
+    :where(.wp-block-group.wp-block-group-is-layout-constrained) {
+      position: relative;
+    }
+
+    .wp-page-shell {
+      position: relative;
+      overflow: hidden;
+      min-height: 100vh;
+      margin-top: 0;
+      margin-bottom: 0;
+      padding-top: var(--wp--preset--spacing--60);
+      padding-bottom: var(--wp--preset--spacing--60);
+      width: 100%;
+    }
+
+    .wp-page-shell::before,
+    .wp-page-shell::after {
+      content: "";
+      position: fixed;
+      z-index: 0;
+      pointer-events: none;
+      width: 240px;
+      height: 240px;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255, 196, 79, 0.18) 0 45%, transparent 46%),
+        radial-gradient(circle at 60% 40%, rgba(255, 196, 79, 0.14) 0 22%, transparent 23%);
+      filter: blur(8px);
+    }
+
+    .wp-page-shell::before {
+      top: -40px;
+      right: -20px;
+      transform: rotate(20deg);
+    }
+
+    .wp-page-shell::after {
+      bottom: -40px;
+      left: -40px;
+      transform: rotate(-18deg);
+    }
+
+    .wp-wide-container {
+      position: relative;
+      z-index: 1;
+      width: min(var(--wp--style--global--wide-size),
+          calc(100vw - var(--wp--style--root--padding-left) - var(--wp--style--root--padding-right)));
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .section {
+      margin-bottom: 44px;
+      width: 100%;
+    }
+
+    .hero-board {
+      background: rgba(255, 255, 255, 0.68);
+      border: 4px dashed var(--line);
+      border-radius: 34px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+      width: 100%;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(360px, 0.95fr) minmax(620px, 1.35fr);
+      gap: 28px;
+      align-items: stretch;
+      min-height: 760px;
+    }
+
+    .title-stack {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 22px;
+      padding: 8px 6px 0 6px;
+    }
+
+    .mega-title {
+      margin: 0;
+      font-size: clamp(3rem, 7vw, 6rem);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 0.95;
+      color: var(--ink);
+    }
+
+    .subtext {
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 460px;
+      line-height: 1.5;
+    }
+
+    .event-card {
+      position: relative;
+      width: min(100%, 420px);
+      background: linear-gradient(180deg, #ffefc8, #fde8b8);
+      border-radius: 32px;
+      padding: 26px 28px 24px;
+      box-shadow: 0 10px 22px rgba(255, 180, 59, 0.12);
+      margin-top: 8px;
+      min-height: 270px;
+    }
+
+    .event-card::after {
+      content: "";
+      position: absolute;
+      right: -90px;
+      top: 78px;
+      width: 140px;
+      height: 54px;
+      background: rgba(255, 208, 105, 0.35);
+      clip-path: polygon(0 20%, 100% 0, 100% 100%, 0 80%);
+      filter: blur(0.2px);
+    }
+
+    .event-label {
+      font-size: 1.05rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #6b5a2f;
+      margin-bottom: 14px;
+    }
+
+    .event-title {
+      font-size: clamp(1.9rem, 3.5vw, 3rem);
+      line-height: 0.95;
+      font-weight: 900;
+      margin: 0 0 22px;
+      color: var(--ink);
+    }
+
+    .event-metrics {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .event-metrics div {
+      font-size: clamp(1.5rem, 2vw, 2.2rem);
+      font-weight: 700;
+      color: #123925;
+    }
+
+    .event-date {
+      font-size: 1rem;
+      color: #41534a;
+      font-weight: 700;
+    }
+
+    .left-caption {
+      margin-top: 10px;
+      color: #51615a;
+      font-size: 0.98rem;
+      line-height: 1.55;
+      max-width: 480px;
+    }
+
+    .chart-frame {
+      position: relative;
+      border: 4px dashed var(--line);
+      border-radius: 26px;
+      padding: 22px;
+      background: rgba(248, 243, 229, 0.82);
+      min-height: 700px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .chart-inner {
+      position: relative;
+      background: #fff;
+      border-radius: 0;
+      padding: 18px 18px 14px;
+      min-height: 520px;
+      overflow: hidden;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .chart-header-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .chart-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      background: radial-gradient(circle at 30% 30%, #ffcc5a 0 32%, #ff9700 33% 60%, #fff2d0 61% 66%, transparent 67%),
+        linear-gradient(135deg, #ffb200, #ff7f00);
+      clip-path: polygon(50% 0, 88% 22%, 100% 60%, 72% 100%, 34% 94%, 0 64%, 12% 22%);
+      flex: 0 0 auto;
+      margin-top: 4px;
+    }
+
+    .chart-title-group h2 {
+      margin: 0;
+      font-size: clamp(1.8rem, 3vw, 3.2rem);
+      line-height: 1;
+      color: #12186c;
+      font-weight: 900;
+    }
+
+    .chart-title-group p {
+      margin: 8px 0 0;
+      color: #22295f;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      margin-top: 8px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.96rem;
+      color: #53565b;
+      font-weight: 700;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      flex: 0 0 auto;
+    }
+
+    .chart-svg-wrap {
+      position: relative;
+      margin-top: 8px;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .source-row {
+      margin-top: 10px;
+      padding-top: 14px;
+      border-top: 1px solid #d6d0c5;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      color: #68706f;
+      font-size: 0.92rem;
+    }
+
+    .event-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      border: none;
+      background: #123925;
+      color: #fff;
+      font-weight: 800;
+      border-radius: 999px;
+      padding: 12px 18px;
+      cursor: pointer;
+      font-size: 0.96rem;
+      transition: transform 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+      box-shadow: 0 8px 16px rgba(7, 44, 27, 0.14);
+    }
+
+    .pill-btn:hover {
+      transform: translateY(-1px);
+      background: #0a2c1b;
+    }
+
+    .event-stepper {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .step-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(7, 44, 27, 0.18);
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+
+    .step-dot.active {
+      width: 32px;
+      background: var(--accent);
+    }
+
+    .hero-image-space {
+      position: absolute;
+      right: 22px;
+      bottom: -6px;
+      width: 240px;
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0.94;
+    }
+
+    .hero-image-placeholder {
+      width: 100%;
+      height: 100%;
+      border-radius: 18px;
+      border: 2px dashed rgba(7, 44, 27, 0.28);
+      background: linear-gradient(135deg, rgba(255, 180, 59, 0.16), rgba(255, 255, 255, 0.35));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      color: #406252;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .arbitrage-section {
+      position: relative;
+      padding: 8px 0 0;
+      width: 100%;
+    }
+
+    .section-head {
+      margin-bottom: 18px;
+      padding: 0 8px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: clamp(2.6rem, 6vw, 5.8rem);
+      line-height: 0.9;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      color: var(--ink);
+      max-width: 1100px;
+    }
+
+    .section-head p {
+      margin: 12px 0 0;
+      font-size: clamp(1.1rem, 2vw, 1.75rem);
+      color: #111;
+      max-width: 960px;
+    }
+
+    .slider-shell {
+      position: relative;
+      min-height: 660px;
+      display: grid;
+      align-items: center;
+      width: 100%;
+    }
+
+    .slide-stage {
+      position: relative;
+      width: 100%;
+      min-height: 660px;
+      overflow: hidden;
+      border-radius: 28px;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 28px;
+      align-items: center;
+      opacity: 0;
+      transform: translateX(6%);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+      pointer-events: none;
+    }
+
+    .slide.active {
+      opacity: 1;
+      transform: translateX(0);
+      pointer-events: auto;
+    }
+
+    .slide.reverse-enter {
+      transform: translateX(-6%);
+    }
+
+    .side-panel {
+      border-radius: 34px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 18px 34px rgba(7, 44, 27, 0.08);
+      padding: 34px 34px 32px;
+      min-height: 500px;
+      backdrop-filter: blur(2px);
+      width: 100%;
+    }
+
+    .side-panel.blur {
+      filter: blur(6px);
+      opacity: 0.45;
+      transform: scale(0.96);
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .panel-icon {
+      font-size: 2.8rem;
+      line-height: 1;
+      flex: 0 0 auto;
+    }
+
+    .panel-title h3 {
+      margin: 0;
+      font-size: clamp(2rem, 3.5vw, 4rem);
+      line-height: 0.95;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .panel-rule {
+      height: 5px;
+      border-radius: 999px;
+      background: #e4e4e4;
+      margin: 10px 0 26px;
+    }
+
+    .panel-copy .item {
+      margin-bottom: 28px;
+    }
+
+    .panel-copy .item h4 {
+      margin: 0 0 4px;
+      font-size: clamp(1.4rem, 2vw, 2.2rem);
+      font-weight: 900;
+      color: #123925;
+    }
+
+    .panel-copy .item p {
+      margin: 0;
+      font-size: clamp(1rem, 1.45vw, 1.35rem);
+      color: #111;
+      line-height: 1.3;
+      max-width: 560px;
+    }
+
+    .anchor-question {
+      text-align: center;
+      font-size: clamp(2rem, 5vw, 4.8rem);
+      font-weight: 900;
+      color: rgba(105, 151, 128, 0.82);
+      margin: 24px 0 0;
+      letter-spacing: -0.03em;
+    }
+
+    .slider-nav {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      transform: translateY(-50%);
+      display: flex;
+      justify-content: space-between;
+      padding: 0 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .nav-circle {
+      width: 56px;
+      height: 56px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(130, 130, 130, 0.42);
+      color: #fff;
+      font-size: 1.5rem;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      transition: background 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+      pointer-events: auto;
+    }
+
+    .nav-circle:hover {
+      background: rgba(100, 100, 100, 0.6);
+      transform: scale(1.04);
+    }
+
+    .slider-dots {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .slider-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(7, 44, 27, 0.18);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .slider-dot.active {
+      width: 34px;
+      background: var(--accent);
+    }
+
+    .media-hint {
+      margin-top: 32px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 18px;
+      width: 100%;
+    }
+
+    .media-box {
+      min-height: 180px;
+      border: 2px dashed rgba(7, 44, 27, 0.2);
+      background: rgba(255, 255, 255, 0.55);
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #5c6a63;
+      text-align: center;
+      padding: 16px;
+      font-weight: 700;
+      width: 100%;
+    }
+
+    @media (max-width: 1100px) {
+
+      .hero-grid,
+      .slide,
+      .media-hint {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-board {
+        padding: 20px;
+      }
+
+      .chart-frame {
+        min-height: auto;
+      }
+
+      .slide-stage,
+      .slider-shell {
+        min-height: 980px;
+      }
+
+      .slide {
+        min-height: 980px;
+      }
+
+      .hero-image-space {
+        position: relative;
+        right: auto;
+        bottom: auto;
+        width: 100%;
+        height: 180px;
+        margin-top: 12px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .wp-page-shell {
+        padding-top: 28px;
+        padding-bottom: 28px;
+      }
+
+      .hero-board {
+        border-width: 3px;
+        border-radius: 24px;
+      }
+
+      .chart-frame {
+        border-width: 3px;
+        padding: 14px;
+      }
+
+      .event-card {
+        width: 100%;
+      }
+
+      .event-card::after {
+        display: none;
+      }
+
+      .side-panel {
+        padding: 24px 20px 22px;
+        min-height: auto;
+      }
+
+      .slider-nav {
+        padding: 0 4px;
+      }
+
+      .nav-circle {
+        width: 46px;
+        height: 46px;
+      }
+
+      .anchor-question {
+        margin-top: 18px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .sidebar {
+        width: 320px;
+      }
+
+      .nav-toggle {
+        left: 16px;
+        bottom: 16px;
+        width: 54px;
+        height: 54px;
+      }
+    }
+  </style>
+</head>
+
+<body data-page="background">
+  <div class="block-editor-block-list__layout is-root-container">
+    <div class="wp-page-shell alignfull has-global-padding wp-block-group">
+      <main class="wp-wide-container">
+
+        <!-- SECTION 1: The Dollar Peg Dilemma -->
+        <section class="section hero-board reveal">
+          <div class="hero-grid">
+            <div class="title-stack">
+              <h1 class="mega-title">The Dollar<br>Peg Dilemma</h1>
+
+              <div class="event-card" id="eventCard">
+                <div class="event-label">Depeg Event</div>
+                <h3 class="event-title" id="eventTitle">Silicon Valley<br>Bank Collapse</h3>
+
+                <div class="event-metrics" id="eventMetrics">
+                  <div>DAI: -15%</div>
+                  <div>USDC: -13%</div>
+                </div>
+
+                <div class="event-date" id="eventDate">March 10–13, 2023</div>
+              </div>
+
+              <div class="left-caption" id="eventDescription">
+                Stablecoins are designed to maintain a one-dollar anchor, yet major market events repeatedly expose how
+                fragile that peg can become under liquidity stress, redemption frictions, and confidence shocks.
+              </div>
+            </div>
+
+            <div class="chart-frame">
+              <div class="chart-inner">
+                <div class="chart-header">
+                  <div class="chart-header-left">
+                    <div class="chart-icon"></div>
+                    <div class="chart-title-group">
+                      <h2>Stablecoin Depeg Severity</h2>
+                      <p>Daily; 2023</p>
+                    </div>
+                  </div>
+
+                  <div class="legend">
+                    <div class="legend-item"><span class="legend-swatch" style="background: var(--usdc)"></span>USDC
+                    </div>
+                    <div class="legend-item"><span class="legend-swatch" style="background: var(--busd)"></span>BUSD
+                    </div>
+                    <div class="legend-item"><span class="legend-swatch" style="background: var(--usdt)"></span>USDT
+                    </div>
+                    <div class="legend-item"><span class="legend-swatch" style="background: var(--dai)"></span>DAI</div>
+                    <div class="legend-item"><span class="legend-swatch" style="background: var(--tusd)"></span>TUSD
+                    </div>
+                  </div>
+                </div>
+
+                <div class="chart-svg-wrap">
+                  <svg id="depegChart" viewBox="0 0 980 560" aria-label="Stablecoin depeg severity chart">
+                    <defs>
+                      <linearGradient id="highlightGlow" x1="0%" x2="100%">
+                        <stop offset="0%" stop-color="rgba(255,196,79,0.28)" />
+                        <stop offset="100%" stop-color="rgba(255,196,79,0.12)" />
+                      </linearGradient>
+                    </defs>
+
+                    <rect x="100" y="80" width="790" height="330" fill="#ffffff"></rect>
+                    <g id="gridLayer"></g>
+                    <g id="highlightLayer"></g>
+                    <g id="seriesLayer"></g>
+                    <g id="labelLayer"></g>
+                  </svg>
+                </div>
+
+                <div class="source-row">
+                  <span>Source: Kaiko depeg data</span>
+                  <span id="eventCounter">Event 1 / 4</span>
+                </div>
+              </div>
+
+              <div class="event-controls">
+                <button class="pill-btn" id="prevEventBtn" aria-label="Previous depeg event">← Previous event</button>
+                <div class="event-stepper" id="eventDots"></div>
+                <button class="pill-btn" id="nextEventBtn" aria-label="Next depeg event">Next event →</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 2: Standard Arbitrage underperforms -->
+        <section class="section arbitrage-section reveal">
+          <div class="section-head">
+            <h2>Standard Arbitrage underperforms</h2>
+            <p id="arbitrageSubtitle">Traditional arbitrage mechanisms break down under stress.</p>
+          </div>
+
+          <div class="slider-shell">
+            <div class="slider-nav">
+              <button class="nav-circle" id="prevSlide" aria-label="Previous slide">‹</button>
+              <button class="nav-circle" id="nextSlide" aria-label="Next slide">›</button>
+            </div>
+
+            <div class="slide-stage">
+              <div class="slide active" data-index="0">
+                <div class="side-panel">
+                  <div class="panel-title">
+                    <div class="panel-icon">🪧</div>
+                    <h3>Standard Failure</h3>
+                  </div>
+                  <div class="panel-rule"></div>
+                  <div class="panel-copy">
+                    <div class="item">
+                      <h4>Insufficient Liquidity</h4>
+                      <p>Thin order books amplify price impact, leading to significant slippage. Even relatively small
+                        trades can move the market away from the peg.</p>
+                    </div>
+                    <div class="item">
+                      <h4>Redemption Frictions</h4>
+                      <p>Arbitrageurs face execution risk and settlement delays, so price dislocations cannot always be
+                        closed immediately.</p>
+                    </div>
+                    <div class="item">
+                      <h4>Capital Constraints</h4>
+                      <p>Leverage and funding limits reduce the willingness of market makers to step in during prolonged
+                        de-pegging events.</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="side-panel blur">
+                  <div class="panel-title">
+                    <div class="panel-icon">☹️</div>
+                    <h3>New Issuer Multiplier</h3>
+                  </div>
+                  <div class="panel-rule"></div>
+                  <div class="panel-copy">
+                    <div class="item">
+                      <h4>Lower Initial Liquidity</h4>
+                      <p>No buffer zone for shocks.</p>
+                    </div>
+                    <div class="item">
+                      <h4>Slower Redemption Speed</h4>
+                      <p>Longer processes including compliance and lower queue priority increase response latency.</p>
+                    </div>
+                    <div class="item">
+                      <h4>Higher Cost of Borrowing</h4>
+                      <p>Weaker collateral acceptance and limited relationship capital make rescue trades more
+                        expensive.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="slide" data-index="1">
+                <div class="side-panel blur">
+                  <div class="panel-title">
+                    <div class="panel-icon">🪧</div>
+                    <h3>Standard Failure</h3>
+                  </div>
+                  <div class="panel-rule"></div>
+                  <div class="panel-copy">
+                    <div class="item">
+                      <h4>Insufficient Liquidity</h4>
+                      <p>Traditional defense relies on deep secondary markets, but those markets can thin out exactly
+                        when they are needed most.</p>
+                    </div>
+                    <div class="item">
+                      <h4>Redemption Frictions</h4>
+                      <p>Settlement timing and operational bottlenecks widen the gap between theoretical arbitrage and
+                        real execution.</p>
+                    </div>
+                    <div class="item">
+                      <h4>Capital Constraints</h4>
+                      <p>Even profitable trades may be skipped if funding desks or counterparties become risk averse.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="side-panel">
+                  <div class="panel-title">
+                    <div class="panel-icon">☹️</div>
+                    <h3>New Issuer Multiplier</h3>
+                  </div>
+                  <div class="panel-rule"></div>
+                  <div class="panel-copy">
+                    <div class="item">
+                      <h4>Lower Initial Liquidity</h4>
+                      <p>New issuers have shallower market depth, so deviations can persist longer and recover more
+                        slowly.</p>
+                    </div>
+                    <div class="item">
+                      <h4>Slower Redemption Speed</h4>
+                      <p>Longer KYC, auditing, and operational review chains reduce the credibility of instant
+                        redemption narratives.</p>
+                    </div>
+                    <div class="item">
+                      <h4>Higher Cost of Borrowing</h4>
+                      <p>Higher default premia, weaker collateral terms, and limited prime relationships magnify every
+                        market shock.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="slider-dots" id="sliderDots"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <div class="site-nav-overlay" id="siteNavOverlay"></div>
+
+  <!-- Sidebar overlay -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">Site Navigation</div>
+      <button class="sidebar-close" id="closeSidebar" aria-label="Close navigation">✕</button>
+    </div>
+
+    <nav class="nav-list">
+      <div class="nav-group">
+        <a class="nav-main" href="index.html">Home Page</a>
+      </div>
+
+      <div class="nav-group">
+        <a class="nav-main">Background</a>
+        <div class="nav-sub">
+          <a href="dollar-peg-dilemma.html">The Dollar Peg Dilemma</a>
+          <a href="problem-design-goals.html">Problem &amp; Design Goals</a>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <a class="nav-main" href="framework-overview.html">StableFormer Framework Overview</a>
+        <div class="nav-sub">
+          <a href="representation-layer.html">Representation Layer</a>
+          <a href="policy-layer.html">Policy Layer</a>
+          <a href="constraint-execution.html">Constraint &amp; Execution</a>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <a class="nav-main" href="results-evaluation.html">Results &amp; Evaluation</a>
+      </div>
+
+      <div class="nav-group">
+        <a class="nav-main" href="strengths-limits-benchmarking.html">Strengths, Limits &amp; Benchmarking</a>
+      </div>
+
+      <div class="nav-group">
+        <a class="nav-main" href="outlook-implications.html">Outlook &amp; Implications</a>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      StableFormer Project Website<br />
+      Click any title to navigate to the corresponding page.
+    </div>
+  </aside>
+
+  <!-- Floating Nav Button -->
+  <button class="nav-toggle" id="navToggle" aria-label="Open navigation">
+    <div class="bars">
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+  </button>
+
+  <script>
+    const revealEls = document.querySelectorAll('.reveal');
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('show');
+        }
+      });
+    }, { threshold: 0.12 });
+
+    revealEls.forEach((el) => observer.observe(el));
+
+    document.querySelectorAll('.image-button').forEach((btn) => {
+      btn.addEventListener('mousemove', (e) => {
+        const rect = btn.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const percentX = (x / rect.width) * 100;
+        const percentY = (y / rect.height) * 100;
+        btn.style.background = `radial-gradient(circle at ${percentX}% ${percentY}%, rgba(255,255,255,0.12), transparent 34%)`;
+      });
+
+      btn.addEventListener('mouseleave', () => {
+        btn.style.background = 'transparent';
+      });
+    });
+
+    const events = [
+      {
+        title: "Silicon Valley<br>Bank Collapse",
+        metrics: ["DAI: -15%", "USDC: -13%"],
+        date: "March 10–13, 2023",
+        description: "The SVB shock revealed how quickly confidence can transmit from reserve concerns into broad stablecoin de-pegging across secondary markets.",
+        peakIdx: 68,
+        widthIdx: 10
+      },
+      {
+        title: "Increase<br>in Minting",
+        metrics: ["TUSD: -10%"],
+        date: "June 1, 2023",
+        description: "A sudden expansion in issuance raised market concerns about liquidity absorption and redemption resilience, exposing fragility around the peg.",
+        peakIdx: 170,
+        widthIdx: 8
+      },
+      {
+        title: "Imbalance USDT<br>Weightage",
+        metrics: ["USDT: -0.4%"],
+        date: "June 15, 2023",
+        description: "Even a smaller deviation can matter if it reflects market structure imbalance, concentrated flow, or uneven liquidity across venues.",
+        peakIdx: 175,
+        widthIdx: 8
+      },
+      {
+        title: "Redemption Rule<br>Updates",
+        metrics: ["USDT: -2%"],
+        date: "August 7, 2023",
+        description: "Operational rule changes can reshape market expectations, especially when redemption access and queue assumptions are central to peg confidence.",
+        peakIdx: 228,
+        widthIdx: 10
+      }
+    ];
+
+    const eventTitle = document.getElementById("eventTitle");
+    const eventMetrics = document.getElementById("eventMetrics");
+    const eventDate = document.getElementById("eventDate");
+    const eventDescription = document.getElementById("eventDescription");
+    const eventCounter = document.getElementById("eventCounter");
+    const prevEventBtn = document.getElementById("prevEventBtn");
+    const nextEventBtn = document.getElementById("nextEventBtn");
+    const eventDots = document.getElementById("eventDots");
+
+    let currentEvent = 0;
+
+    function buildEventDots() {
+      eventDots.innerHTML = "";
+      events.forEach((_, i) => {
+        const dot = document.createElement("button");
+        dot.className = "step-dot" + (i === currentEvent ? " active" : "");
+        dot.setAttribute("aria-label", `Go to event ${i + 1}`);
+        dot.addEventListener("click", () => {
+          currentEvent = i;
+          updateEventCard();
+          drawChart();
+        });
+        eventDots.appendChild(dot);
+      });
+    }
+
+    function updateEventCard() {
+      const e = events[currentEvent];
+      eventTitle.innerHTML = e.title;
+      eventMetrics.innerHTML = e.metrics.map(item => `<div>${item}</div>`).join("");
+      eventDate.textContent = e.date;
+      eventDescription.textContent = e.description;
+      eventCounter.textContent = `Event ${currentEvent + 1} / ${events.length}`;
+
+      [...eventDots.children].forEach((d, i) => {
+        d.classList.toggle("active", i === currentEvent);
+      });
+    }
+
+    prevEventBtn.addEventListener("click", () => {
+      currentEvent = (currentEvent - 1 + events.length) % events.length;
+      updateEventCard();
+      drawChart();
+    });
+
+    nextEventBtn.addEventListener("click", () => {
+      currentEvent = (currentEvent + 1) % events.length;
+      updateEventCard();
+      drawChart();
+    });
+
+    function generateSeries(baseNoise = 0.004, spikes = []) {
+      const n = 240;
+      const arr = [];
+      for (let i = 0; i < n; i++) {
+        let y = Math.max(0, baseNoise * (0.2 + Math.random() * 1.2));
+        spikes.forEach(s => {
+          const d = Math.abs(i - s.idx);
+          y += s.amp * Math.exp(-(d * d) / (2 * s.width * s.width));
+        });
+        arr.push(Math.min(1, y));
+      }
+      return arr;
+    }
+
+    const usdc = generateSeries(0.008, [
+      { idx: 68, amp: 0.95, width: 1.6 },
+      { idx: 72, amp: 0.18, width: 1.4 },
+      { idx: 78, amp: 0.06, width: 1.8 },
+      { idx: 205, amp: 0.025, width: 8 }
+    ]);
+
+    const dai = generateSeries(0.007, [
+      { idx: 67, amp: 0.98, width: 1.3 },
+      { idx: 71, amp: 0.22, width: 1.3 },
+      { idx: 75, amp: 0.05, width: 1.8 },
+      { idx: 228, amp: 0.02, width: 3.6 }
+    ]);
+
+    const busd = generateSeries(0.004, [
+      { idx: 8, amp: 0.03, width: 1.1 },
+      { idx: 42, amp: 0.025, width: 1.1 },
+      { idx: 69, amp: 0.34, width: 0.9 }
+    ]);
+
+    const tusd = generateSeries(0.003, [
+      { idx: 170, amp: 0.58, width: 0.9 }
+    ]);
+
+    const usdt = generateSeries(0.006, [
+      { idx: 175, amp: 0.39, width: 0.8 },
+      { idx: 226, amp: 0.18, width: 0.8 },
+      { idx: 228, amp: 0.52, width: 0.9 },
+      { idx: 230, amp: 0.17, width: 0.8 },
+      { idx: 233, amp: 0.09, width: 0.8 },
+      { idx: 236, amp: 0.07, width: 1.1 }
+    ]);
+
+    function linePath(data, x0, y0, w, h) {
+      const n = data.length;
+      return data.map((v, i) => {
+        const x = x0 + (i / (n - 1)) * w;
+        const y = y0 + h - v * h;
+        return `${i === 0 ? "M" : "L"} ${x.toFixed(2)} ${y.toFixed(2)}`;
+      }).join(" ");
+    }
+
+    function drawChart() {
+      const svg = document.getElementById("depegChart");
+      const gridLayer = svg.querySelector("#gridLayer");
+      const highlightLayer = svg.querySelector("#highlightLayer");
+      const seriesLayer = svg.querySelector("#seriesLayer");
+      const labelLayer = svg.querySelector("#labelLayer");
+
+      gridLayer.innerHTML = "";
+      highlightLayer.innerHTML = "";
+      seriesLayer.innerHTML = "";
+      labelLayer.innerHTML = "";
+
+      const x0 = 100, y0 = 80, w = 790, h = 330;
+      const months = ["Jan 2023", "Feb 2023", "Mar 2023", "Apr 2023", "May 2023", "Jun 2023", "Jul 2023", "Aug 2023"];
+
+      [0, 0.5, 1].forEach(v => {
+        const y = y0 + h - v * h;
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", x0);
+        line.setAttribute("x2", x0 + w);
+        line.setAttribute("y1", y);
+        line.setAttribute("y2", y);
+        line.setAttribute("stroke", "#e8e4de");
+        line.setAttribute("stroke-width", "2");
+        gridLayer.appendChild(line);
+
+        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        text.setAttribute("x", x0 - 10);
+        text.setAttribute("y", y + 6);
+        text.setAttribute("text-anchor", "end");
+        text.setAttribute("fill", "#63666f");
+        text.setAttribute("font-size", "14");
+        text.setAttribute("font-weight", "700");
+        text.textContent = Math.round(v * 100) + "%";
+        labelLayer.appendChild(text);
+      });
+
+      const axis = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      axis.setAttribute("x1", x0);
+      axis.setAttribute("x2", x0);
+      axis.setAttribute("y1", y0);
+      axis.setAttribute("y2", y0 + h);
+      axis.setAttribute("stroke", "#efebe3");
+      axis.setAttribute("stroke-width", "2");
+      gridLayer.appendChild(axis);
+
+      const baseline = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      baseline.setAttribute("x1", x0);
+      baseline.setAttribute("x2", x0 + w);
+      baseline.setAttribute("y1", y0 + h);
+      baseline.setAttribute("y2", y0 + h);
+      baseline.setAttribute("stroke", "#cfc8bf");
+      baseline.setAttribute("stroke-width", "1.6");
+      baseline.setAttribute("stroke-dasharray", "3 3");
+      gridLayer.appendChild(baseline);
+
+      months.forEach((m, i) => {
+        const x = x0 + (i + 0.02) * (w / months.length);
+        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        text.setAttribute("x", x);
+        text.setAttribute("y", y0 + h + 44);
+        text.setAttribute("fill", "#666");
+        text.setAttribute("font-size", "14");
+        text.setAttribute("font-weight", "700");
+        text.textContent = m;
+        labelLayer.appendChild(text);
+      });
+
+      const yTitle = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      yTitle.setAttribute("x", 36);
+      yTitle.setAttribute("y", 255);
+      yTitle.setAttribute("fill", "#666");
+      yTitle.setAttribute("font-size", "14");
+      yTitle.setAttribute("font-weight", "700");
+      yTitle.setAttribute("transform", "rotate(-90 36 255)");
+      yTitle.textContent = "Depeg Severity";
+      labelLayer.appendChild(yTitle);
+
+      const e = events[currentEvent];
+      const n = usdc.length; // 240
+      const hx = x0 + (e.peakIdx / (n - 1)) * w;
+      const hw = Math.max(18, (e.widthIdx / (n - 1)) * w);
+
+      const highlightRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      highlightRect.setAttribute("x", hx - hw / 2);
+      highlightRect.setAttribute("y", y0);
+      highlightRect.setAttribute("width", hw);
+      highlightRect.setAttribute("height", h);
+      highlightRect.setAttribute("fill", "rgba(255,196,79,0.18)");
+      highlightLayer.appendChild(highlightRect);
+
+      const connector = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+      const points = [
+        [0, 235],
+        [0, 180],
+        [hx - 10, 185],
+        [hx - 10, 230]
+      ].map(p => p.join(",")).join(" ");
+      connector.setAttribute("points", points);
+      connector.setAttribute("fill", "rgba(255,196,79,0.25)");
+      highlightLayer.appendChild(connector);
+
+      const series = [
+        { data: usdc, color: getComputedStyle(document.documentElement).getPropertyValue("--usdc").trim(), width: 4.6 },
+        { data: dai, color: getComputedStyle(document.documentElement).getPropertyValue("--dai").trim(), width: 3.8 },
+        { data: busd, color: getComputedStyle(document.documentElement).getPropertyValue("--busd").trim(), width: 2.8 },
+        { data: tusd, color: getComputedStyle(document.documentElement).getPropertyValue("--tusd").trim(), width: 3.2 },
+        { data: usdt, color: getComputedStyle(document.documentElement).getPropertyValue("--usdt").trim(), width: 3.2 }
+      ];
+
+      series.forEach(s => {
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", linePath(s.data, x0, y0, w, h));
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", s.color);
+        path.setAttribute("stroke-width", s.width);
+        path.setAttribute("stroke-linecap", "round");
+        path.setAttribute("stroke-linejoin", "round");
+        seriesLayer.appendChild(path);
+      });
+    }
+
+    buildEventDots();
+    updateEventCard();
+    drawChart();
+
+    const slides = [...document.querySelectorAll(".slide")];
+    const sliderDotsWrap = document.getElementById("sliderDots");
+    const prevSlideBtn = document.getElementById("prevSlide");
+    const nextSlideBtn = document.getElementById("nextSlide");
+    const arbitrageSubtitle = document.getElementById("arbitrageSubtitle");
+
+    const slideSubtitles = [
+      "Traditional arbitrage mechanisms break down under stress.",
+      "New stablecoin issuers are more vulnerable under this circumstance."
+    ];
+
+    let currentSlide = 0;
+    let autoTimer = null;
+
+    function buildSliderDots() {
+      sliderDotsWrap.innerHTML = "";
+      slides.forEach((_, i) => {
+        const dot = document.createElement("button");
+        dot.className = "slider-dot" + (i === currentSlide ? " active" : "");
+        dot.setAttribute("aria-label", `Go to slide ${i + 1}`);
+        dot.addEventListener("click", () => {
+          goToSlide(i, i > currentSlide ? 1 : -1);
+          restartAuto();
+        });
+        sliderDotsWrap.appendChild(dot);
+      });
+    }
+
+    function goToSlide(index, direction = 1) {
+      slides.forEach((slide, i) => {
+        slide.classList.remove("active", "reverse-enter");
+        if (i === index && direction < 0) {
+          slide.classList.add("reverse-enter");
+        }
+      });
+
+      requestAnimationFrame(() => {
+        slides.forEach((slide, i) => {
+          slide.classList.toggle("active", i === index);
+        });
+      });
+
+      currentSlide = index;
+      arbitrageSubtitle.textContent = slideSubtitles[currentSlide];
+
+      [...sliderDotsWrap.children].forEach((dot, i) => {
+        dot.classList.toggle("active", i === currentSlide);
+      });
+    }
+
+    function nextSlide() {
+      const next = (currentSlide + 1) % slides.length;
+      goToSlide(next, 1);
+    }
+
+    function prevSlide() {
+      const prev = (currentSlide - 1 + slides.length) % slides.length;
+      goToSlide(prev, -1);
+    }
+
+    function startAuto() {
+      autoTimer = setInterval(() => {
+        nextSlide();
+      }, 6000);
+    }
+
+    function restartAuto() {
+      clearInterval(autoTimer);
+      startAuto();
+    }
+
+    prevSlideBtn.addEventListener("click", () => {
+      prevSlide();
+      restartAuto();
+    });
+
+    nextSlideBtn.addEventListener("click", () => {
+      nextSlide();
+      restartAuto();
+    });
+
+    buildSliderDots();
+    goToSlide(0, 1);
+    startAuto();
+    // 导航栏代码
+    const navToggle = document.getElementById('navToggle');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    const closeSidebar = document.getElementById('closeSidebar');
+
+    function openSidebar() {
+      sidebar.classList.add('active');
+      overlay.classList.add('active');
+    }
+
+    function closeNav() {
+      sidebar.classList.remove('active');
+      overlay.classList.remove('active');
+    }
+
+    navToggle.addEventListener('click', openSidebar);
+    closeSidebar.addEventListener('click', closeNav);
+    overlay.addEventListener('click', closeNav);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeNav();
+      }
+    });
+  </script>
+</body>
+
+</html>

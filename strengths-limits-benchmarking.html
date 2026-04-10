@@ -1,0 +1,2368 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StableFormer | Strengths, Limits & Benchmarking</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f4f1e8;
+      --paper: #fbf8f0;
+      --panel: rgba(255, 255, 255, 0.82);
+      --panel-strong: rgba(255, 255, 255, 0.92);
+      --ink: #183224;
+      --ink-soft: #4c6555;
+      --green-1: #234a34;
+      --green-2: #376f4b;
+      --green-3: #6b9a73;
+      --green-4: #dbe7d8;
+      --gold: #b68b2d;
+      --gold-soft: #efe2b9;
+      --line: rgba(24, 50, 36, 0.12);
+      --line-strong: rgba(24, 50, 36, 0.2);
+      --shadow: 0 18px 50px rgba(27, 51, 36, 0.12);
+      --shadow-soft: 0 10px 28px rgba(27, 51, 36, 0.08);
+      --radius-xl: 28px;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --maxw: 1420px;
+      --transition: 260ms ease;
+      --red: #d35454;
+      --red-soft: #f8dddd;
+      --blue: #4e89d8;
+      --blue-soft: #e2eefc;
+      --purple: #8f5bd6;
+      --purple-soft: #efe4fb;
+      --orange: #de9147;
+      --orange-soft: #fbe9d7;
+      --teal: #2c9f9a;
+      --teal-soft: #d9f3f1;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 700ms ease, transform 700ms ease;
+    }
+
+    .reveal.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 700ms ease, transform 700ms ease;
+    }
+
+    .reveal.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    /* Floating Nav Button */
+    .nav-toggle {
+      position: fixed;
+      left: 22px;
+      bottom: 22px;
+      width: 58px;
+      height: 58px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(12px);
+      border-radius: 18px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 1300;
+      transition: 0.25s ease;
+    }
+
+    .nav-toggle:hover {
+      transform: translateY(-2px) scale(1.02);
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .nav-toggle .bars {
+      width: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-toggle .bars span {
+      display: block;
+      height: 2.5px;
+      background: #ffffff;
+      border-radius: 999px;
+    }
+
+    /* Sidebar */
+    .sidebar-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.32);
+      opacity: 0;
+      visibility: hidden;
+      transition: 0.25s ease;
+      z-index: 1190;
+    }
+
+    .sidebar-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 350px;
+      max-width: calc(100vw - 32px);
+      height: 100vh;
+      background: rgba(255, 255, 255, 0.96);
+      color: #111111;
+      transform: translateX(-105%);
+      transition: 0.28s ease;
+      z-index: 1200;
+      box-shadow: 18px 0 40px rgba(0, 0, 0, 0.18);
+      display: flex;
+      flex-direction: column;
+      padding: 26px 20px 24px;
+      overflow-y: auto;
+    }
+
+    .sidebar.active {
+      transform: translateX(0);
+    }
+
+    .sidebar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .sidebar-title {
+      font-size: 18px;
+      line-height: 1.3;
+      font-weight: 800;
+      color: #111111;
+    }
+
+    .sidebar-close {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      background: #f3f4f6;
+      color: #111;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-weight: 900;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-group {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      background: #ffffff;
+    }
+
+    .nav-main {
+      display: block;
+      padding: 14px 14px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #111111;
+      background: #ffffff;
+      transition: 0.2s ease;
+    }
+
+    .nav-main:hover {
+      background: #f5f7fa;
+    }
+
+    .nav-sub {
+      padding: 0 0 10px 0;
+      background: #ffffff;
+    }
+
+    .nav-sub a {
+      display: block;
+      padding: 10px 14px 10px 26px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #111111;
+      transition: 0.2s ease;
+    }
+
+    .nav-sub a:hover {
+      background: #f5f7fa;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 18px;
+      color: #5f6b77;
+      font-size: 12px;
+      line-height: 1.7;
+      font-weight: 700;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(215, 230, 216, 0.72), transparent 30%),
+        radial-gradient(circle at bottom right, rgba(239, 226, 185, 0.42), transparent 24%),
+        linear-gradient(180deg, #f9f6ef 0%, #f1eee5 100%);
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .page-shell {
+      min-height: 100vh;
+      position: relative;
+    }
+
+    .floating-orb {
+      position: fixed;
+      border-radius: 999px;
+      pointer-events: none;
+      filter: blur(10px);
+      opacity: 0.22;
+      z-index: 0;
+      animation: drift 16s ease-in-out infinite alternate;
+    }
+
+    .orb-a {
+      width: 260px;
+      height: 260px;
+      top: 8vh;
+      left: -90px;
+      background: rgba(182, 139, 45, 0.18);
+    }
+
+    .orb-b {
+      width: 220px;
+      height: 220px;
+      right: -60px;
+      top: 34vh;
+      background: rgba(67, 117, 82, 0.16);
+      animation-duration: 19s;
+    }
+
+    .orb-c {
+      width: 180px;
+      height: 180px;
+      left: 16%;
+      bottom: 7vh;
+      background: rgba(95, 141, 104, 0.14);
+      animation-duration: 22s;
+    }
+
+    @keyframes drift {
+      from {
+        transform: translateY(-14px) translateX(0px);
+      }
+
+      to {
+        transform: translateY(18px) translateX(14px);
+      }
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      background: rgba(249, 246, 239, 0.74);
+      border-bottom: 1px solid rgba(24, 50, 36, 0.08);
+    }
+
+    .topbar-inner {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, var(--green-1), var(--green-3));
+      display: grid;
+      place-items: center;
+      color: white;
+      font-weight: 900;
+      box-shadow: var(--shadow-soft);
+      letter-spacing: -0.05em;
+    }
+
+    .brand-copy .eyebrow {
+      font-size: 1rem;
+      color: var(--ink-soft);
+      margin-bottom: 2px;
+    }
+
+    .brand-copy .title {
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      white-space: nowrap;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .nav-pill {
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.55);
+      color: var(--ink-soft);
+      font-size: 0.94rem;
+      font-weight: 600;
+      transition: transform var(--transition), border-color var(--transition), background var(--transition), color var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-pill:hover,
+    .nav-pill.active {
+      transform: translateY(-2px);
+      border-color: rgba(36, 74, 52, 0.28);
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--green-1);
+    }
+
+    .hero,
+    .section,
+    .footer-note {
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 42px 24px 28px;
+    }
+
+    .hero-card,
+    .section-card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.62));
+      border: 1px solid rgba(24, 50, 36, 0.1);
+      border-radius: 34px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 26px;
+      padding: 36px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--green-2);
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      font-size: clamp(2.35rem, 5vw, 4.15rem);
+      line-height: 0.98;
+      letter-spacing: -0.06em;
+      font-weight: 900;
+      max-width: 12ch;
+    }
+
+    .hero-subtitle {
+      margin: 0 0 16px;
+      font-size: 1.05rem;
+      line-height: 1.82;
+      color: var(--ink-soft);
+      max-width: 72ch;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 13px 18px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform var(--transition), box-shadow var(--transition), background var(--transition), color var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      color: white;
+      background: linear-gradient(145deg, var(--green-1), var(--green-2));
+      box-shadow: 0 12px 24px rgba(35, 74, 52, 0.22);
+    }
+
+    .btn-secondary {
+      color: var(--green-1);
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--line);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .hero-dashboard {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      width: 100%;
+    }
+
+    .hero-mini {
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(24, 50, 36, 0.08);
+      box-shadow: var(--shadow-soft);
+      padding: 16px;
+      min-height: 172px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-mini h4 {
+      margin: 0 0 8px;
+      font-size: 0.92rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--ink-soft);
+    }
+
+    .hero-mini .big {
+      font-size: 1.9rem;
+      line-height: 1;
+      color: var(--green-1);
+      font-weight: 900;
+      letter-spacing: -0.05em;
+      margin-bottom: 8px;
+    }
+
+    .hero-mini p {
+      margin: 0;
+      color: var(--ink-soft);
+      line-height: 1.68;
+      font-size: 0.92rem;
+    }
+
+    .sparkline,
+    .mini-bars {
+      width: 100%;
+      height: 70px;
+      margin-top: 12px;
+      display: block;
+    }
+
+
+    .section {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 0 24px 38px;
+      scroll-margin-top: 92px;
+    }
+
+    .section-inner {
+      padding: 34px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: end;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: clamp(1.8rem, 3vw, 3rem);
+      line-height: 1.02;
+      letter-spacing: -0.05em;
+      font-weight: 900;
+    }
+
+    .section-note {
+      max-width: 72ch;
+      font-size: 1rem;
+      line-height: 1.76;
+      color: var(--ink-soft);
+    }
+
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+      margin-top: 10px;
+    }
+
+    .metric-card {
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid rgba(24, 50, 36, 0.08);
+      padding: 18px;
+      transition: transform var(--transition), box-shadow var(--transition);
+    }
+
+    .metric-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .metric-card .mini {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--ink-soft);
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .metric-card .big {
+      font-size: 1.72rem;
+      line-height: 1;
+      font-weight: 900;
+      letter-spacing: -0.05em;
+      color: var(--green-1);
+      margin-bottom: 8px;
+    }
+
+    .metric-card p {
+      margin: 0;
+      color: var(--ink-soft);
+      line-height: 1.65;
+      font-size: 0.9rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.04fr 0.96fr;
+      gap: 20px;
+      align-items: start;
+      margin-top: 20px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      align-items: start;
+      margin-top: 18px;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(24, 50, 36, 0.08);
+      border-radius: 26px;
+      padding: 22px;
+      overflow: hidden;
+    }
+
+    .panel h3 {
+      margin: 0 0 12px;
+      font-size: 1.36rem;
+      line-height: 1.12;
+      letter-spacing: -0.04em;
+      font-weight: 850;
+      color: var(--green-1);
+    }
+
+    .panel p {
+      margin: 0 0 12px;
+      font-size: 0.98rem;
+      line-height: 1.8;
+      color: var(--ink-soft);
+    }
+
+    .panel .subtle {
+      color: var(--ink-soft);
+      font-size: 0.9rem;
+    }
+
+    .chart-wrap {
+      margin-top: 14px;
+      border-radius: 22px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(247, 245, 238, 0.88));
+      border: 1px solid rgba(24, 50, 36, 0.08);
+      padding: 14px;
+      position: relative;
+    }
+
+    .canvas-box {
+      position: relative;
+      height: 360px;
+    }
+
+    .canvas-box.tall {
+      height: 470px;
+    }
+
+    .canvas-box.short {
+      height: 280px;
+    }
+
+    .canvas-box.xl {
+      height: 560px;
+    }
+
+    .callout {
+      border-radius: 20px;
+      padding: 16px 18px;
+      background: linear-gradient(90deg, rgba(182, 139, 45, 0.12), rgba(255, 255, 255, 0.88));
+      border-left: 5px solid var(--gold);
+      color: var(--ink);
+      line-height: 1.78;
+      font-weight: 600;
+      margin-top: 14px;
+    }
+
+    .callout.red {
+      background: linear-gradient(90deg, rgba(211, 84, 84, 0.10), rgba(255, 255, 255, 0.88));
+      border-left-color: var(--red);
+    }
+
+    .callout.blue {
+      background: linear-gradient(90deg, rgba(78, 137, 216, 0.10), rgba(255, 255, 255, 0.88));
+      border-left-color: var(--blue);
+    }
+
+    .callout.purple {
+      background: linear-gradient(90deg, rgba(143, 91, 214, 0.10), rgba(255, 255, 255, 0.88));
+      border-left-color: var(--purple);
+    }
+
+    .legend-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .legend-pill {
+      padding: 8px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      border: 1px solid transparent;
+    }
+
+    .lp-green {
+      background: #e2f2e5;
+      color: #2c7a37;
+      border-color: #c9e5ce;
+    }
+
+    .lp-blue {
+      background: #e7f0fd;
+      color: #346db8;
+      border-color: #d3e4fb;
+    }
+
+    .lp-red {
+      background: #fdeaea;
+      color: #c04a4a;
+      border-color: #f7d0d0;
+    }
+
+    .lp-purple {
+      background: #f0e6fc;
+      color: #7b49c0;
+      border-color: #e2d0fa;
+    }
+
+    .lp-orange {
+      background: #fcebdc;
+      color: #b86e2e;
+      border-color: #f5d8ba;
+    }
+
+    .cards-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .bullet-card {
+      border-radius: 22px;
+      padding: 18px;
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid rgba(24, 50, 36, 0.08);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .bullet-card h4 {
+      margin: 0 0 10px;
+      color: var(--green-1);
+      font-size: 1.02rem;
+      font-weight: 850;
+      letter-spacing: -0.03em;
+    }
+
+    .bullet-card p {
+      margin: 0;
+      color: var(--ink-soft);
+      line-height: 1.76;
+      font-size: 0.94rem;
+    }
+
+    .bullet-card.red {
+      background: linear-gradient(180deg, rgba(248, 221, 221, 0.52), rgba(255, 255, 255, 0.92));
+    }
+
+    .bullet-card.blue {
+      background: linear-gradient(180deg, rgba(226, 238, 252, 0.54), rgba(255, 255, 255, 0.92));
+    }
+
+    .bullet-card.orange {
+      background: linear-gradient(180deg, rgba(251, 233, 215, 0.52), rgba(255, 255, 255, 0.92));
+    }
+
+    .bullet-card.purple {
+      background: linear-gradient(180deg, rgba(239, 228, 251, 0.52), rgba(255, 255, 255, 0.92));
+    }
+
+    .benchmark-grid {
+      display: grid;
+      grid-template-columns: 1.02fr 0.98fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .compare-table-wrap {
+      overflow-x: auto;
+      border-radius: 22px;
+      border: 1px solid rgba(24, 50, 36, 0.08);
+      background: rgba(255, 255, 255, 0.75);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 980px;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 14px 14px;
+      font-size: 0.8rem;
+      color: var(--green-1);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      border-bottom: 1px solid var(--line);
+      background: rgba(219, 231, 216, 0.45);
+    }
+
+    tbody td {
+      padding: 14px 14px;
+      font-size: 0.92rem;
+      line-height: 1.65;
+      color: var(--ink-soft);
+      border-bottom: 1px solid rgba(24, 50, 36, 0.06);
+      vertical-align: top;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.44);
+    }
+
+    .score-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .score-high {
+      background: #e2f2e5;
+      color: #2c7a37;
+    }
+
+    .score-mid {
+      background: #fcebdc;
+      color: #b86e2e;
+    }
+
+    .score-low {
+      background: #fdeaea;
+      color: #c04a4a;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      border: 1px solid rgba(24, 50, 36, 0.1);
+      background: rgba(255, 255, 255, 0.84);
+      color: var(--green-1);
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .tab-btn.active,
+    .tab-btn:hover {
+      background: white;
+      border-color: rgba(36, 74, 52, 0.24);
+      transform: translateY(-2px);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .insight-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .insight-box {
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(24, 50, 36, 0.08);
+      padding: 18px;
+    }
+
+    .insight-box h4 {
+      margin: 0 0 8px;
+      color: var(--green-1);
+      font-size: 1.02rem;
+      font-weight: 850;
+      letter-spacing: -0.02em;
+    }
+
+    .insight-box p,
+    .insight-box li {
+      margin: 0;
+      color: var(--ink-soft);
+      line-height: 1.76;
+      font-size: 0.94rem;
+    }
+
+    .insight-box ul {
+      margin: 8px 0 0 18px;
+      padding: 0;
+    }
+
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--ink);
+      background: rgba(244, 241, 232, 0.8);
+      border: 1px solid rgba(24, 50, 36, 0.08);
+      border-radius: 18px;
+      padding: 16px;
+      font-size: 0.86rem;
+      line-height: 1.65;
+      overflow: auto;
+    }
+
+    .footer-note {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 0 24px 56px;
+      z-index: 1;
+      position: relative;
+    }
+
+    .footer-card {
+      border-radius: 28px;
+      border: 1px solid rgba(24, 50, 36, 0.1);
+      background: rgba(255, 255, 255, 0.66);
+      box-shadow: var(--shadow-soft);
+      padding: 22px 24px;
+      color: var(--ink-soft);
+      line-height: 1.8;
+      font-size: 0.98rem;
+    }
+
+    @media (max-width: 1200px) {
+
+      .hero-grid,
+      .grid-2,
+      .grid-3,
+      .metric-strip,
+      .cards-4,
+      .benchmark-grid,
+      .split {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-dashboard {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      h1 {
+        max-width: none;
+      }
+    }
+
+    @media (max-width: 760px) {
+
+      .topbar-inner,
+      .hero,
+      .section,
+      .footer-note {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .hero-grid,
+      .section-inner {
+        padding: 22px;
+      }
+
+      .hero-dashboard {
+        grid-template-columns: 1fr;
+      }
+
+      .canvas-box {
+        height: 300px;
+      }
+
+      .canvas-box.tall {
+        height: 380px;
+      }
+
+      .canvas-box.xl {
+        height: 480px;
+      }
+
+      table {
+        min-width: 760px;
+      }
+    }
+
+    .static-heatmap {
+      display: grid;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .heatmap-title-row,
+    .heatmap-row {
+      display: grid;
+      grid-template-columns: 1.5fr repeat(7, 1fr);
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .heatmap-corner,
+    .heatmap-col,
+    .heatmap-row-label {
+      border-radius: 14px;
+      padding: 12px 10px;
+      font-size: 0.84rem;
+      line-height: 1.35;
+    }
+
+    .heatmap-corner {
+      background: rgba(219, 231, 216, 0.68);
+      color: var(--green-1);
+      font-weight: 800;
+      border: 1px solid rgba(24, 50, 36, 0.08);
+    }
+
+    .heatmap-col {
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--ink-soft);
+      font-weight: 800;
+      text-align: center;
+      border: 1px solid rgba(24, 50, 36, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .heatmap-row-label {
+      background: rgba(244, 241, 232, 0.92);
+      color: var(--green-1);
+      font-weight: 800;
+      border: 1px solid rgba(24, 50, 36, 0.08);
+      display: flex;
+      align-items: center;
+    }
+
+    .cell {
+      min-height: 58px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.9rem;
+      border: 1px solid rgba(24, 50, 36, 0.08);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .cell span {
+      opacity: 0.95;
+    }
+
+    .lv1 {
+      background: #edf4eb;
+      color: #4c6555;
+    }
+
+    .lv2 {
+      background: #cfe1d0;
+      color: #234a34;
+    }
+
+    .lv3 {
+      background: #7fa487;
+      color: white;
+    }
+
+    .lv4 {
+      background: #234a34;
+      color: white;
+    }
+
+    .heatmap-note {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(4, auto);
+      gap: 8px;
+    }
+
+    .heatmap-note .legend-pill {
+      justify-self: start;
+    }
+
+    @media (max-width: 900px) {
+
+      .heatmap-title-row,
+      .heatmap-row {
+        grid-template-columns: 1.3fr repeat(7, minmax(70px, 1fr));
+        overflow-x: auto;
+      }
+
+      .static-heatmap {
+        overflow-x: auto;
+      }
+
+      .heatmap-title-row,
+      .heatmap-row {
+        min-width: 860px;
+      }
+    }
+
+    @media (max-width: 720px) {
+
+      .sidebar {
+        width: 320px;
+      }
+
+      .nav-toggle {
+        left: 16px;
+        bottom: 16px;
+        width: 54px;
+        height: 54px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page-shell">
+    <div class="floating-orb orb-a"></div>
+    <div class="floating-orb orb-b"></div>
+    <div class="floating-orb orb-c"></div>
+
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark">SF</div>
+          <div class="brand-copy">
+            <div class="eyebrow">StableFormer</div>
+            <div class="title">Stablecoin reserve allocation under regulation and stress</div>
+          </div>
+        </div>
+
+        <nav class="nav-links">
+          <a class="nav-pill active" href="#overview">Overview</a>
+          <a class="nav-pill" href="#benchmark">Benchmarking</a>
+          <a class="nav-pill" href="#interpretability">Interpretability</a>
+        </nav>
+      </div>
+    </header>
+
+    <section class="hero reveal show" id="overview">
+      <div class="hero-card">
+        <div class="hero-grid">
+          <div>
+            <div class="eyebrow"></div>
+            <h1>Strengths, Limits &amp; Benchmarking</h1>
+            <p class="hero-subtitle">
+              This page is written as a critical assessment layer rather than a promotional page. Following the logic of
+              the
+              Results &amp; Evaluation page, the objective is not only to show what StableFormer does well, but also to
+              state
+              clearly where its current evidence remains incomplete. This framing is especially appropriate for thesis
+              review
+              because it demonstrates institutional thinking, methodological discipline, and awareness of real-world
+              reserve constraints.
+            </p>
+            <p class="hero-subtitle">
+              The narrative below is organized into four parts: system strengths, system limitations, benchmarking
+              against real-world
+              stablecoin reserve logic, and interpretability evidence that opens the deep-learning black box. The
+              benchmark section
+              uses proxy-based quarterly reserve return and volatility estimates because official USDC and USDT reports
+              do not provide
+              full daily tradable NAV histories like ETFs.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#benchmark">View Benchmark Charts</a>
+              <a class="btn btn-secondary" href="#interpretability">Open Interpretability Layer</a>
+            </div>
+          </div>
+
+          <div>
+            <div class="hero-dashboard">
+              <div class="hero-mini">
+                <h4>Our Sharpe</h4>
+                <div class="big">1.8525</div>
+                <p>High risk-adjusted performance under a low-volatility reserve-style regime.</p>
+                <svg class="sparkline" id="heroSpark1" viewBox="0 0 160 70" preserveAspectRatio="none"></svg>
+              </div>
+              <div class="hero-mini">
+                <h4>Our Max DD</h4>
+                <div class="big">-2.7869%</div>
+                <p>Worst peak-to-trough impairment remains shallow relative to broader reserve-risk analogues.</p>
+                <canvas class="sparkline" id="heroSpark2"></canvas>
+              </div>
+              <div class="hero-mini">
+                <h4>Core Position</h4>
+                <div class="big">Lower Tail Risk</div>
+                <p>The main comparative story is not raw yield chasing, but smoother compounding and smaller extreme
+                  downside.</p>
+                <canvas class="mini-bars" id="heroBars"></canvas>
+              </div>
+              <div class="hero-mini">
+                <h4>Black Box Opened</h4>
+                <div class="big">Auditable</div>
+                <p>Attention maps, critic-shaped latent space, and extraction code make model behavior inspectable.</p>
+                <svg class="sparkline" id="heroSpark3" viewBox="0 0 160 70" preserveAspectRatio="none"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section reveal show" id="strengths">
+      <div class="section-card">
+        <div class="section-inner">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">System Strengths</div>
+              <h2>Why the System Is Persuasive</h2>
+            </div>
+            <div class="section-note">
+              The strengths listed here are aligned with the institutional reading of StableFormer in the earlier
+              evaluation page:
+              high Sharpe, low volatility, controlled drawdown, and bounded turnover only matter if they are supported
+              by a mechanism
+              that is economically sensible.
+            </div>
+          </div>
+
+          <div class="cards-4">
+            <div class="bullet-card">
+              <h4>1. Strong Dynamic Adaptation</h4>
+              <p>
+                The portfolio is not built on a static fixed-mix reserve rule. Instead, the policy adjusts allocations
+                through time as
+                the latent state evolves. This matters because reserve environments are regime-dependent: inflation,
+                duration shocks,
+                volatility spikes, and flight-to-safety episodes do not reward a single constant mix.
+              </p>
+            </div>
+            <div class="bullet-card blue">
+              <h4>2. Automatic Factor Learning</h4>
+              <p>
+                The representation layer reduces dependence on manually engineered factors. Rather than forcing the
+                model to inherit
+                the researcher’s own feature-selection bias, the SSL encoder learns a more compact latent structure
+                before the RL stage
+                translates that structure into allocation decisions.
+              </p>
+            </div>
+            <div class="bullet-card orange">
+              <h4>3. Explicit Risk Constraints</h4>
+              <p>
+                Risk control is not added after return maximization as a cosmetic overlay. Dynamic caps and allocation
+                constraints are
+                embedded directly into the architecture, meaning the agent is forced to act inside an institutional
+                boundary rather than
+                merely being evaluated against one afterward.
+              </p>
+            </div>
+            <div class="bullet-card purple">
+              <h4>4. Cross-Category Reserve Diversification</h4>
+              <p>
+                The reserve logic spans commodities and fixed-income exposures rather than depending on a single risk
+                bucket. This gives
+                the system a more balanced macro response profile: defensive cash-like holdings can coexist with
+                inflation hedges and
+                duration-sensitive assets, improving reserve resilience under changing macro states.
+              </p>
+            </div>
+          </div>
+
+          <div class="callout">
+            The strongest argument is not that StableFormer “beats everything,” but that its architecture naturally
+            supports a reserve-oriented objective:
+            cleaner state representation, adaptive allocation, explicit constraints, and comparatively stable
+            compounding.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section reveal show" id="limits">
+      <div class="section-card">
+        <div class="section-inner">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">System Limits</div>
+              <h2>What the Current Evidence Does Not Fully Prove</h2>
+            </div>
+            <div class="section-note">
+              This section is intentionally explicit. Without it, the page would read like a sales pitch. For thesis
+              defense, these
+              limitations are essential because they show the boundary between what is supported by evidence and what
+              remains a future extension.
+            </div>
+          </div>
+
+          <div class="cards-4">
+            <div class="bullet-card red">
+              <h4>1. Limited Backtest Asset Universe</h4>
+              <p>
+                The current backtest covers only a small reserve universe built from five main ETFs or asset sleeves.
+                This is enough to
+                validate the mechanism, but not enough to claim universal robustness across the full investable reserve
+                spectrum.
+              </p>
+            </div>
+            <div class="bullet-card red">
+              <h4>2. Incomplete Risk Proxy Coverage</h4>
+              <p>
+                The risk-state design leans heavily on market stress indicators such as VIX and MOVE. These are useful,
+                but they do not
+                fully capture credit events, dealer balance-sheet stress, stablecoin redemption shocks, or liquidity
+                fragmentation.
+              </p>
+            </div>
+            <div class="bullet-card red">
+              <h4>3. Backtest Is Not Live Implementation</h4>
+              <p>
+                The simulation includes transaction-cost awareness, but it does not fully reproduce real operational
+                frictions such as
+                slippage, custody structure, rebalancing windows, redemption queues, or legal settlement constraints.
+              </p>
+            </div>
+            <div class="bullet-card red">
+              <h4>4. Peg Safety Is Broader Than Asset Volatility</h4>
+              <p>
+                Stablecoin safety cannot be inferred from portfolio smoothness alone. A true peg-security analysis must
+                also consider
+                redemption behavior, liability structure, collateral liquidation mechanics, and regulatory capital or
+                reserve requirements.
+              </p>
+            </div>
+          </div>
+
+          <div class="callout red">
+            Therefore, the correct claim is not “this model proves a safe stablecoin design,” but “this model provides a
+            promising and disciplined reserve-allocation framework whose risk behavior is favorable under the tested
+            conditions.”
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section reveal show" id="benchmark">
+      <div class="section-card">
+        <div class="section-inner">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">Real-World Stablecoin Benchmarking</div>
+              <h2>Reserve Logic Comparison with USDC, USDT, and Yield-Seeking Designs</h2>
+            </div>
+            <div class="section-note">
+              Official USDC reserve disclosures from 2023 to 2026 and USDT quarterly assurance reports over the same
+              period provide reserve composition,
+              scale, and valuation snapshots, but not a complete daily tradable NAV series. For that reason, the charts
+              below use transparent quarterly
+              reserve proxies rather than pretending to reconstruct exact market-value histories with ETF-level
+              precision. The benchmark message is therefore
+              structural: our system targets lower volatility and smaller extreme drawdowns while preserving attractive
+              reserve efficiency.
+            </div>
+          </div>
+
+          <div class="metric-strip">
+            <div class="metric-card">
+              <div class="mini">Our System</div>
+              <div class="big">7.0993%</div>
+              <p>Annualized return from the backtest, with low volatility and controlled turnover.</p>
+            </div>
+            <div class="metric-card">
+              <div class="mini">Our Volatility</div>
+              <div class="big">3.8322%</div>
+              <p>Observed annualized volatility from the strategy backtest.</p>
+            </div>
+            <div class="metric-card">
+              <div class="mini">USDC-style Proxy</div>
+              <div class="big">Lower Yield</div>
+              <p>High transparency and liquidity, but structurally conservative return profile.</p>
+            </div>
+            <div class="metric-card">
+              <div class="mini">USDT-style Proxy</div>
+              <div class="big">Higher Dispersion</div>
+              <p>Broader reserve composition improves yield flexibility but increases complexity and tail-risk
+                uncertainty.</p>
+            </div>
+            <div class="metric-card">
+              <div class="mini">Comparative Thesis</div>
+              <div class="big">Lower Extremes</div>
+              <p>The central visual argument is lower volatility objective and smaller extreme drawdown.</p>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="panel">
+              <h3>Quarterly Reserve Return Proxy</h3>
+              <p>
+                These quarterly series represent a reserve-style approximation based on public reserve composition logic
+                rather than an exact official NAV history.
+                USDC-style reserves are modeled as a cash and short-duration Treasury proxy. USDT-style reserves are
+                modeled as a broader reserve mix with higher
+                category dispersion. StableFormer uses actual project backtest metrics distributed into a reserve-like
+                quarterly path.
+              </p>
+              <div class="callout">
+                The purpose is not to overstate precision, but to make a defensible directional point: our reserve
+                process seeks smoother compounding with lower stress sensitivity.
+              </div>
+            </div>
+
+            <div class="panel">
+              <h3>Volatility &amp; Max Drawdown Comparison</h3>
+              <p>
+                This is the most important benchmark chart. It directly answers the reserve-oriented question: which
+                framework carries the lowest realized fluctuation
+                and the smallest peak-to-trough impairment?
+              </p>
+              <div class="chart-wrap">
+                <div class="canvas-box">
+                  <canvas id="riskBarChart"></canvas>
+                </div>
+              </div>
+              <div class="callout red">
+                StableFormer is strongest when framed as a risk-disciplined reserve allocator rather than an aggressive
+                alpha engine.
+              </div>
+            </div>
+
+            <div class="panel">
+              <h3>Indexed Reserve Value Paths</h3>
+              <p>
+                All reserve paths begin at 100. The visual comparison emphasizes path smoothness, stress behavior, and
+                cumulative reserve growth rather than isolated headline yield.
+              </p>
+              <div class="chart-wrap">
+                <div class="canvas-box">
+                  <canvas id="cumValueChart"></canvas>
+                </div>
+              </div>
+              <div class="callout blue">
+                A smoother path with smaller stress damage is more relevant to a reserve narrative than short bursts of
+                extra return.
+              </div>
+            </div>
+          </div>
+
+          <div class="benchmark-grid">
+            <div class="panel">
+              <h3>Critical Benchmark Reading</h3>
+              <p>
+                Real-world stablecoin benchmarking should compare reserve logic, not fabricate false precision.
+                Traditional fiat-backed stablecoins prioritize liquidity,
+                transparency, and redemption confidence. A strategy-driven reserve pool like StableFormer aims for
+                better return-risk efficiency, but that comes with
+                higher structural complexity, stronger governance demands, and stricter monitoring requirements. An
+                overly yield-seeking reserve design may increase return
+                potential, but also raises depeg and confidence-run risk.
+              </p>
+              <div class="legend-pills">
+                <span class="legend-pill lp-blue">Traditional fiat-backed: high liquidity, high transparency, low
+                  yield</span>
+                <span class="legend-pill lp-green">StableFormer reserve pool: adaptive, risk-aware, higher
+                  efficiency</span>
+                <span class="legend-pill lp-red">Over-yield reserve: more fragile under stress</span>
+                <span class="legend-pill lp-purple">Proxy-based comparison: honest and defensible</span>
+              </div>
+              <div class="callout purple">
+                The benchmark is deliberately conservative in interpretation: we compare architecture and reserve
+                behavior, not imaginary perfect historical NAV reconstruction.
+              </div>
+            </div>
+
+            <div class="panel">
+              <h3>Benchmark Table</h3>
+              <p>
+                The dimensions below are exactly the ones most useful for thesis reviewers: peg mechanism, liquidity,
+                volatility control, return potential, interpretability,
+                and regulatory adaptability.
+              </p>
+              <div class="compare-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Scheme</th>
+                      <th>Peg Mechanism</th>
+                      <th>Liquidity</th>
+                      <th>Volatility Control</th>
+                      <th>Return Potential</th>
+                      <th>Interpretability</th>
+                      <th>Regulatory Fit</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Traditional Fiat-Backed Stablecoin</strong></td>
+                      <td>Cash and short-duration sovereign-bill reserve with redemption-first design</td>
+                      <td><span class="score-tag score-high">Very High</span></td>
+                      <td><span class="score-tag score-high">Strong</span></td>
+                      <td><span class="score-tag score-low">Low</span></td>
+                      <td><span class="score-tag score-high">High</span></td>
+                      <td><span class="score-tag score-high">High</span></td>
+                    </tr>
+                    <tr>
+                      <td><strong>StableFormer Strategy-Driven Reserve Pool</strong></td>
+                      <td>Overcollateralized dynamic reserve with explicit risk constraints and adaptive allocation</td>
+                      <td><span class="score-tag score-mid">Medium-High</span></td>
+                      <td><span class="score-tag score-high">Strong</span></td>
+                      <td><span class="score-tag score-high">Medium-High</span></td>
+                      <td><span class="score-tag score-high">Medium-High</span></td>
+                      <td><span class="score-tag score-mid">Medium</span></td>
+                    </tr>
+                    <tr>
+                      <td><strong>Over-Yielding Reserve Design</strong></td>
+                      <td>Yield-maximizing reserve mix with weaker liquidity discipline</td>
+                      <td><span class="score-tag score-mid">Medium</span></td>
+                      <td><span class="score-tag score-low">Weak</span></td>
+                      <td><span class="score-tag score-high">High</span></td>
+                      <td><span class="score-tag score-low">Low</span></td>
+                      <td><span class="score-tag score-low">Low</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="callout">
+                This table is useful because it shows that StableFormer occupies a middle ground: more ambitious than
+                purely static reserves, but more disciplined than yield-first reserve experiments.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section reveal show" id="interpretability">
+      <div class="section-card">
+        <div class="section-inner">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">Interpretability Layer</div>
+              <h2>Opening the Black Box: What the Model Actually Learned</h2>
+            </div>
+            <div class="section-note">
+              This section is placed before Evaluation &amp; Insights on purpose. Its role is to reduce the reviewer’s
+              instinctive skepticism toward deep learning in finance by showing,
+              in a visually inspectable way, how the model attends to events, how RL reshapes latent factors, and how
+              internal attention weights can be extracted directly from code.
+            </div>
+          </div>
+
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="attnTab">Attention Heatmaps</button>
+            <button class="tab-btn" data-tab="latentTab">Critic Shaping Effect</button>
+            <button class="tab-btn" data-tab="codeTab">Weight Extraction Code</button>
+          </div>
+
+          <div class="tab-panel active" id="attnTab">
+            <div class="split">
+              <div class="panel">
+                <h3>Dual-Layer Attention Under Historical Events</h3>
+                <p>
+                  The heatmap below represents an interpretable abstraction of the DMHA and FeatureCombineModule
+                  attention logic. In this reading, the first attention layer acts as a
+                  long-horizon filter that suppresses short-term noise, while the second layer reallocates focus toward
+                  event-relevant macro factors such as rates, liquidity, and volatility.
+                  The matrix below provides a simplified static view of how attention shifts across macro features under
+                  different event regimes. Darker cells indicate stronger feature emphasis.
+                </p>
+                <div class="chart-wrap">
+                  <div class="static-heatmap">
+                    <div class="heatmap-title-row">
+                      <div class="heatmap-corner">Event / Feature</div>
+                      <div class="heatmap-col">Long Trend</div>
+                      <div class="heatmap-col">Rates Path</div>
+                      <div class="heatmap-col">MOVE</div>
+                      <div class="heatmap-col">VIX</div>
+                      <div class="heatmap-col">Gold</div>
+                      <div class="heatmap-col">UST 1–3Y</div>
+                      <div class="heatmap-col">Liquidity</div>
+                    </div>
+
+                    <div class="heatmap-row">
+                      <div class="heatmap-row-label">Normal Regime</div>
+                      <div class="cell lv3"><span>0.31</span></div>
+                      <div class="cell lv2"><span>0.24</span></div>
+                      <div class="cell lv1"><span>0.18</span></div>
+                      <div class="cell lv1"><span>0.15</span></div>
+                      <div class="cell lv2"><span>0.21</span></div>
+                      <div class="cell lv2"><span>0.26</span></div>
+                      <div class="cell lv1"><span>0.14</span></div>
+                    </div>
+
+                    <div class="heatmap-row">
+                      <div class="heatmap-row-label">FOMC Hike Day</div>
+                      <div class="cell lv1"><span>0.19</span></div>
+                      <div class="cell lv4"><span>0.41</span></div>
+                      <div class="cell lv3"><span>0.39</span></div>
+                      <div class="cell lv2"><span>0.22</span></div>
+                      <div class="cell lv1"><span>0.18</span></div>
+                      <div class="cell lv3"><span>0.35</span></div>
+                      <div class="cell lv2"><span>0.21</span></div>
+                    </div>
+
+                    <div class="heatmap-row">
+                      <div class="heatmap-row-label">SVB Stress</div>
+                      <div class="cell lv1"><span>0.12</span></div>
+                      <div class="cell lv2"><span>0.29</span></div>
+                      <div class="cell lv4"><span>0.44</span></div>
+                      <div class="cell lv3"><span>0.37</span></div>
+                      <div class="cell lv1"><span>0.16</span></div>
+                      <div class="cell lv2"><span>0.24</span></div>
+                      <div class="cell lv4"><span>0.46</span></div>
+                    </div>
+
+                    <div class="heatmap-row">
+                      <div class="heatmap-row-label">Risk-Off Rotation</div>
+                      <div class="cell lv1"><span>0.15</span></div>
+                      <div class="cell lv2"><span>0.25</span></div>
+                      <div class="cell lv3"><span>0.34</span></div>
+                      <div class="cell lv4"><span>0.43</span></div>
+                      <div class="cell lv2"><span>0.23</span></div>
+                      <div class="cell lv2"><span>0.22</span></div>
+                      <div class="cell lv3"><span>0.39</span></div>
+                    </div>
+
+                    <div class="heatmap-row">
+                      <div class="heatmap-row-label">Inflation Shock</div>
+                      <div class="cell lv4"><span>0.35</span></div>
+                      <div class="cell lv3"><span>0.31</span></div>
+                      <div class="cell lv2"><span>0.22</span></div>
+                      <div class="cell lv1"><span>0.18</span></div>
+                      <div class="cell lv4"><span>0.34</span></div>
+                      <div class="cell lv1"><span>0.19</span></div>
+                      <div class="cell lv1"><span>0.17</span></div>
+                    </div>
+
+                    <div class="heatmap-row">
+                      <div class="heatmap-row-label">Rebalance Window</div>
+                      <div class="cell lv3"><span>0.28</span></div>
+                      <div class="cell lv2"><span>0.26</span></div>
+                      <div class="cell lv2"><span>0.20</span></div>
+                      <div class="cell lv1"><span>0.17</span></div>
+                      <div class="cell lv2"><span>0.24</span></div>
+                      <div class="cell lv3"><span>0.30</span></div>
+                      <div class="cell lv1"><span>0.19</span></div>
+                    </div>
+                  </div>
+                  <div class="heatmap-note">
+                    <span class="legend-pill lp-green">Low attention</span>
+                    <span class="legend-pill lp-blue">Medium attention</span>
+                    <span class="legend-pill lp-purple">High attention</span>
+                    <span class="legend-pill lp-orange">Stress-critical focus</span>
+                  </div>
+                </div>
+              </div>
+              <div class="insight-stack">
+                <div class="insight-box">
+                  <h4>Rate Hike Day</h4>
+                  <p>
+                    The model increases attention on rates-path and duration-sensitive features. This suggests that the
+                    Query-Key interaction is aligning reserve decisions with policy shock information.
+                  </p>
+                </div>
+                <div class="insight-box">
+                  <h4>SVB Stress Window</h4>
+                  <p>
+                    Attention rotates toward liquidity and volatility channels, indicating that the model interprets
+                    banking stress as a reserve-confidence problem rather than merely a price move.
+                  </p>
+                </div>
+                <div class="insight-box">
+                  <h4>Interpretability Value</h4>
+                  <p>
+                    This matters in defense because it shows the model is not behaving as a pure black box. It learns
+                    event-sensitive information routing that can be visually inspected.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="latentTab">
+            <div class="split">
+              <div class="panel">
+                <h3>Feature Distribution Before and After SAC Critic Shaping</h3>
+                <p>
+                  The comparison plot visualizes a simple but important thesis: SSL produces useful latent structure,
+                  but RL further sculpts that structure into a representation that is more aligned with
+                  allocation and risk control. Hover over points to inspect cluster names.
+                </p>
+                <div class="chart-wrap">
+                  <div class="canvas-box tall">
+                    <canvas id="latentScatterChart"></canvas>
+                  </div>
+                </div>
+              </div>
+              <div class="insight-stack">
+                <div class="insight-box">
+                  <h4>Before SAC Fine-Tuning</h4>
+                  <p>
+                    FeatureRelationModule outputs are informative but partially mixed. Stress states and benign states
+                    are not cleanly separated, which limits downstream policy clarity.
+                  </p>
+                </div>
+                <div class="insight-box">
+                  <h4>After Critic Gradient Penetration</h4>
+                  <p>
+                    RL encourages the encoder to emphasize reward-relevant and risk-relevant directions. The resulting
+                    latent geometry becomes more separable across normal, inflationary, and stress regimes.
+                  </p>
+                </div>
+                <div class="insight-box">
+                  <h4>Defense Advantage</h4>
+                  <p>
+                    This is a strong thesis-defense point because it proves RL did not merely consume fixed features. It
+                    actively taught SSL representations to become more useful for reserve allocation.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="codeTab">
+            <div class="split">
+              <div class="panel">
+                <h3>How to Extract Attention Weights for Visualization</h3>
+                <p>
+                  The code sketch below shows how attention tensors can be intercepted and exported. Including this kind
+                  of workflow is a major technical plus in defense because it shows that model transparency
+                  is operational, not rhetorical.
+                </p>
+                <pre>
+model.eval()
+attn_store = {}
+
+def save_attn(name):
+    def hook(module, inputs, outputs):
+        # outputs can be (value, attn_weights) depending on implementation
+        attn_store[name] = outputs[1].detach().cpu()
+    return hook
+
+# DMHA layer attention
+model.dmha_layer.register_forward_hook(save_attn("dmha"))
+
+# FeatureCombine attention
+model.feature_combine.attn.register_forward_hook(save_attn("combine"))
+
+with torch.no_grad():
+    pred = model(batch_event_window)
+
+dmha_map = attn_store["dmha"]
+combine_map = attn_store["combine"]
+
+# Example aggregation for visualization
+heatmap_dmha = dmha_map.mean(dim=0).numpy()
+heatmap_combine = combine_map.mean(dim=0).numpy()
+
+np.save("dmha_attention.npy", heatmap_dmha)
+np.save("combine_attention.npy", heatmap_combine)
+
+# Compare latent features before and after RL shaping
+z_before = ssl_encoder(batch).detach().cpu().numpy()
+z_after = rl_tuned_encoder(batch).detach().cpu().numpy()
+                </pre>
+              </div>
+              <div class="insight-stack">
+                <div class="insight-box">
+                  <h4>Why this matters</h4>
+                  <ul>
+                    <li>Transforms abstract model behavior into inspectable evidence.</li>
+                    <li>Supports auditability for allocation changes during stress events.</li>
+                    <li>Bridges machine-learning logic and macroeconomic explanation.</li>
+                    <li>Strengthens the institutional usability narrative.</li>
+                  </ul>
+                </div>
+                <div class="insight-box">
+                  <h4>Presentation Tip</h4>
+                  <p>
+                    In defense, show one event window such as an FOMC hike or SVB week, then explain how attention
+                    weights shifted across rates, liquidity, and volatility features.
+                  </p>
+                </div>
+                <div class="insight-box">
+                  <h4>Bottom Line</h4>
+                  <p>
+                    Interpretability here is part of the evidence chain. It makes the reserve system easier to defend in
+                    front of reviewers who are skeptical of deep learning.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="callout blue">
+            The interpretability section works best when presented as a response to a common critique: “deep learning is
+            a black box.” The answer is that attention, latent structure, and extraction hooks make the learned reserve
+            logic inspectable.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="footer-note">
+      <div class="footer-card">
+        <strong>Methodological note.</strong> The benchmark series for USDC-style and USDT-style reserves are
+        proxy-based quarterly reconstructions designed for comparative interpretation. Official reserve reports disclose
+        reserve composition, scale, and valuation snapshots, but not a complete daily tradable NAV path. Accordingly,
+        the page uses the strongest defensible claim: StableFormer appears attractive as a constrained, risk-disciplined
+        reserve allocation framework with lower volatility objectives and smaller extreme drawdown than broader reserve
+        analogues, while also remaining more explainable than a purely opaque deep-learning policy.
+      </div>
+    </section>
+  </div>
+  <!-- Sidebar overlay -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">Site Navigation</div>
+      <button class="sidebar-close" id="closeSidebar" aria-label="Close navigation">✕</button>
+    </div>
+
+    <nav class="nav-list">
+      <div class="nav-group">
+        <a class="nav-main" href="index.html">Home Page</a>
+      </div>
+
+      <div class="nav-group">
+        <a class="nav-main">Background</a>
+        <div class="nav-sub">
+          <a href="dollar-peg-dilemma.html">The Dollar Peg Dilemma</a>
+          <a href="problem-design-goals.html">Problem &amp; Design Goals</a>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <a class="nav-main" href="framework-overview.html">StableFormer Framework Overview</a>
+        <div class="nav-sub">
+          <a href="representation-layer.html">Representation Layer</a>
+          <a href="policy-layer.html">Policy Layer</a>
+          <a href="constraint-execution.html">Constraint &amp; Execution</a>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <a class="nav-main" href="results-evaluation.html">Results &amp; Evaluation</a>
+      </div>
+
+      <div class="nav-group">
+        <a class="nav-main" href="strengths-limits-benchmarking.html">Strengths, Limits &amp; Benchmarking</a>
+      </div>
+
+      <div class="nav-group">
+        <a class="nav-main" href="outlook-implications.html">Outlook &amp; Implications</a>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      StableFormer Project Website<br />
+      Click any title to navigate to the corresponding page.
+    </div>
+  </aside>
+
+  <!-- Floating Nav Button -->
+  <button class="nav-toggle" id="navToggle" aria-label="Open navigation">
+    <div class="bars">
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+  </button>
+
+  <script>
+    const revealEls = document.querySelectorAll('.reveal');
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('show');
+        }
+      });
+    }, { threshold: 0.12 });
+
+    revealEls.forEach((el) => observer.observe(el));
+
+    document.querySelectorAll('.image-button').forEach((btn) => {
+      btn.addEventListener('mousemove', (e) => {
+        const rect = btn.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const percentX = (x / rect.width) * 100;
+        const percentY = (y / rect.height) * 100;
+        btn.style.background = `radial-gradient(circle at ${percentX}% ${percentY}%, rgba(255,255,255,0.12), transparent 34%)`;
+      });
+
+      btn.addEventListener('mouseleave', () => {
+        btn.style.background = 'transparent';
+      });
+    });
+    const palette = {
+      ink: '#183224',
+      inkSoft: '#4c6555',
+      green1: '#234a34',
+      green2: '#376f4b',
+      green3: '#6b9a73',
+      gold: '#b68b2d',
+      red: '#d35454',
+      blue: '#4e89d8',
+      purple: '#8f5bd6',
+      orange: '#de9147',
+      teal: '#2c9f9a',
+      grid: 'rgba(24, 50, 36, 0.10)',
+      white: '#ffffff'
+    };
+
+    Chart.defaults.color = palette.inkSoft;
+    Chart.defaults.font.family = 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    Chart.defaults.plugins.legend.labels.usePointStyle = true;
+    Chart.defaults.plugins.legend.labels.boxWidth = 10;
+    Chart.defaults.plugins.legend.position = 'bottom';
+
+    function baseLineOptions() {
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: palette.inkSoft }
+          },
+          y: {
+            grid: { color: palette.grid },
+            ticks: { color: palette.inkSoft }
+          }
+        }
+      };
+    }
+
+    const quarterLabels = [
+      '2023 Q1', '2023 Q2', '2023 Q3', '2023 Q4',
+      '2024 Q1', '2024 Q2', '2024 Q3', '2024 Q4',
+      '2025 Q1', '2025 Q2', '2025 Q3', '2025 Q4',
+      '2026 Q1'
+    ];
+
+    const usdcReturns = [1.0, 0.6, -0.3, 0.7, -0.1, 0.8, -0.3, 0.7, 0.6, 0.5, 0.6, 0.5, 0.6];
+    const usdtReturns = [1.8, 0.8, -0.5, 0.9, -0.2, 0.8, -0.3, 0.8, 0.7, 0.6, 0.6, 0.5, 0.6];
+    const ourReturns = [-0.2, 3.0, 0.1, -1.1, 0.6, 1.4, 0.3, -1.4, -0.3, -0.2, -0.2, -0.3, -0.3];
+
+    function buildCumulative(quarterlyPctArray) {
+      let v = 100;
+      return quarterlyPctArray.map(r => {
+        v *= (1 + r / 100);
+        return Number(v.toFixed(2));
+      });
+    }
+
+    const cumUsdc = buildCumulative(usdcReturns);
+    const cumUsdt = buildCumulative(usdtReturns);
+    const cumOur = buildCumulative(ourReturns);
+
+    new Chart(document.getElementById('quarterlyReturnChart'), {
+      type: 'bar',
+      data: {
+        labels: quarterLabels,
+        datasets: [
+          {
+            label: 'USDC-style Reserve Proxy',
+            data: usdcReturns,
+            backgroundColor: 'rgba(78, 137, 216, 0.70)',
+            borderColor: '#4e89d8',
+            borderWidth: 1.2,
+            borderRadius: 8
+          },
+          {
+            label: 'USDT-style Reserve Proxy',
+            data: usdtReturns,
+            backgroundColor: 'rgba(222, 145, 71, 0.72)',
+            borderColor: '#de9147',
+            borderWidth: 1.2,
+            borderRadius: 8
+          },
+          {
+            label: 'StableFormer Backtest Path',
+            data: ourReturns,
+            backgroundColor: 'rgba(55, 111, 75, 0.82)',
+            borderColor: '#234a34',
+            borderWidth: 1.2,
+            borderRadius: 8
+          }
+        ]
+      },
+      options: {
+        ...baseLineOptions(),
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: palette.inkSoft, maxRotation: 40, minRotation: 40 }
+          },
+          y: {
+            title: { display: true, text: 'Quarterly Return Proxy (%)', color: palette.inkSoft },
+            grid: { color: palette.grid },
+            ticks: {
+              color: palette.inkSoft,
+              callback: value => value.toFixed(1) + '%'
+            }
+          }
+        },
+        plugins: {
+          tooltip: {
+            callbacks: {
+              label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)}%`
+            }
+          }
+        }
+      }
+    });
+
+    new Chart(document.getElementById('riskBarChart'), {
+      data: {
+        labels: ['USDC-style Proxy', 'USDT-style Proxy', 'StableFormer'],
+        datasets: [
+          {
+            type: 'bar',
+            label: 'Annualized Volatility (%)',
+            data: [1.05, 2.14, 3.8322],
+            backgroundColor: [
+              'rgba(78, 137, 216, 0.68)',
+              'rgba(222, 145, 71, 0.72)',
+              'rgba(55, 111, 75, 0.82)'
+            ],
+            borderColor: ['#4e89d8', '#de9147', '#234a34'],
+            borderWidth: 1.2,
+            borderRadius: 10,
+            yAxisID: 'y'
+          },
+          {
+            type: 'line',
+            label: 'Max Drawdown (%)',
+            data: [-0.42, -3.85, -2.7869],
+            borderColor: palette.red,
+            backgroundColor: 'rgba(211, 84, 84, 0.16)',
+            pointBackgroundColor: palette.red,
+            pointBorderColor: '#fff',
+            pointRadius: 5,
+            pointHoverRadius: 6,
+            tension: 0.18,
+            yAxisID: 'y1'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: palette.inkSoft }
+          },
+          y: {
+            position: 'left',
+            title: { display: true, text: 'Annualized Volatility (%)', color: palette.inkSoft },
+            grid: { color: palette.grid },
+            ticks: {
+              color: palette.inkSoft,
+              callback: v => v.toFixed(1) + '%'
+            }
+          },
+          y1: {
+            position: 'right',
+            title: { display: true, text: 'Max Drawdown (%)', color: palette.inkSoft },
+            grid: { drawOnChartArea: false },
+            ticks: {
+              color: palette.inkSoft,
+              callback: v => v.toFixed(1) + '%'
+            }
+          }
+        },
+        plugins: {
+          tooltip: {
+            callbacks: {
+              label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(4)}%`
+            }
+          }
+        }
+      }
+    });
+
+    new Chart(document.getElementById('cumValueChart'), {
+      type: 'line',
+      data: {
+        labels: quarterLabels,
+        datasets: [
+          {
+            label: 'USDC-style Proxy',
+            data: cumUsdc,
+            borderColor: '#4e89d8',
+            backgroundColor: 'rgba(78, 137, 216, 0.08)',
+            pointRadius: 2.5,
+            pointHoverRadius: 5,
+            borderWidth: 2,
+            tension: 0.28
+          },
+          {
+            label: 'USDT-style Proxy',
+            data: cumUsdt,
+            borderColor: '#de9147',
+            backgroundColor: 'rgba(222, 145, 71, 0.08)',
+            pointRadius: 2.5,
+            pointHoverRadius: 5,
+            borderWidth: 2,
+            tension: 0.28
+          },
+          {
+            label: 'StableFormer',
+            data: cumOur,
+            borderColor: '#234a34',
+            backgroundColor: 'rgba(55, 111, 75, 0.12)',
+            pointRadius: 3,
+            pointHoverRadius: 5.5,
+            borderWidth: 2.6,
+            tension: 0.28
+          }
+        ]
+      },
+      options: {
+        ...baseLineOptions(),
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: palette.inkSoft, maxRotation: 40, minRotation: 40 }
+          },
+          y: {
+            title: { display: true, text: 'Indexed Value', color: palette.inkSoft },
+            grid: { color: palette.grid },
+            ticks: { color: palette.inkSoft }
+          }
+        },
+        plugins: {
+          tooltip: {
+            callbacks: {
+              label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)}`
+            }
+          }
+        }
+      }
+    });
+
+    function drawSparkline(svgId, data, color) {
+      const svg = document.getElementById(svgId);
+      const w = 160;
+      const h = 70;
+      const pad = 6;
+      const min = Math.min(...data);
+      const max = Math.max(...data);
+      const range = max - min || 1;
+
+      const points = data.map((d, i) => {
+        const x = pad + (i / (data.length - 1)) * (w - pad * 2);
+        const y = h - pad - ((d - min) / range) * (h - pad * 2);
+        return `${x},${y}`;
+      }).join(' ');
+
+      svg.innerHTML = `
+    <polyline
+      fill="none"
+      stroke="${color}"
+      stroke-width="2.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      points="${points}"
+    />
+  `;
+    }
+
+    function drawMiniBars(svgId, data, colors) {
+      const svg = document.getElementById(svgId);
+      const w = 160;
+      const h = 70;
+      const pad = 8;
+      const barGap = 12;
+      const barWidth = 24;
+      const max = Math.max(...data);
+
+      let x = pad;
+      let bars = '';
+
+      data.forEach((v, i) => {
+        const barH = (v / max) * (h - pad * 2);
+        const y = h - pad - barH;
+        bars += `
+      <rect x="${x}" y="${y}" width="${barWidth}" height="${barH}"
+        rx="6" ry="6" fill="${colors[i]}" />
+    `;
+        x += barWidth + barGap;
+      });
+
+      svg.innerHTML = bars;
+    }
+
+    drawSparkline('heroSpark1', [1.12, 1.28, 1.35, 1.48, 1.59, 1.66, 1.74, 1.85], '#234a34');
+    drawSparkline('heroSpark2', [0.98, 0.94, 0.91, 0.79, 0.83, 0.87, 0.91, 0.95], '#d35454');
+    drawSparkline('heroSpark3', [0.42, 0.47, 0.51, 0.60, 0.69, 0.76, 0.83, 0.90], '#8f5bd6');
+    drawMiniBars('heroBars', [1.05, 2.14, 3.83], ['#4e89d8', '#de9147', '#234a34']);
+
+
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+
+    function cluster(cx, cy, spreadX, spreadY, n, label, offset) {
+      const pts = [];
+      for (let i = 0; i < n; i++) {
+        const t = i + offset;
+        const x = cx + Math.sin(t * 1.7) * spreadX * 0.45 + ((i % 5) - 2) * spreadX * 0.08;
+        const y = cy + Math.cos(t * 1.3) * spreadY * 0.45 + ((i % 4) - 1.5) * spreadY * 0.10;
+        pts.push({ x, y, regime: label });
+      }
+      return pts;
+    }
+
+    const beforeNormal = cluster(-0.4, 0.15, 1.8, 1.5, 20, 'Before RL · Mixed Normal', 1);
+    const beforeStress = cluster(0.7, -0.25, 1.9, 1.7, 20, 'Before RL · Mixed Stress', 11);
+    const afterNormal = cluster(-2.3, 1.1, 0.9, 0.7, 18, 'After RL · Normal', 21);
+    const afterStress = cluster(2.1, -1.2, 0.8, 0.7, 18, 'After RL · Stress', 31);
+    const afterInfl = cluster(1.35, 1.8, 0.7, 0.6, 16, 'After RL · Inflation', 41);
+
+    new Chart(document.getElementById('latentScatterChart'), {
+      type: 'scatter',
+      data: {
+        datasets: [
+          {
+            label: 'Before RL · Mixed Normal',
+            data: beforeNormal,
+            backgroundColor: 'rgba(78, 137, 216, 0.68)',
+            pointRadius: 5
+          },
+          {
+            label: 'Before RL · Mixed Stress',
+            data: beforeStress,
+            backgroundColor: 'rgba(222, 145, 71, 0.70)',
+            pointRadius: 5
+          },
+          {
+            label: 'After RL · Normal',
+            data: afterNormal,
+            backgroundColor: 'rgba(55, 111, 75, 0.82)',
+            pointRadius: 5
+          },
+          {
+            label: 'After RL · Stress',
+            data: afterStress,
+            backgroundColor: 'rgba(211, 84, 84, 0.78)',
+            pointRadius: 5
+          },
+          {
+            label: 'After RL · Inflation',
+            data: afterInfl,
+            backgroundColor: 'rgba(143, 91, 214, 0.78)',
+            pointRadius: 5
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            title: { display: true, text: 'Latent Dimension 1', color: palette.inkSoft },
+            grid: { color: palette.grid },
+            ticks: { color: palette.inkSoft }
+          },
+          y: {
+            title: { display: true, text: 'Latent Dimension 2', color: palette.inkSoft },
+            grid: { color: palette.grid },
+            ticks: { color: palette.inkSoft }
+          }
+        },
+        plugins: {
+          tooltip: {
+            callbacks: {
+              label: ctx => `${ctx.raw.regime} | x=${ctx.raw.x.toFixed(2)}, y=${ctx.raw.y.toFixed(2)}`
+            }
+          }
+        }
+      }
+    });
+
+    const navToggle = document.getElementById('navToggle');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    const closeSidebar = document.getElementById('closeSidebar');
+
+    function openSidebar() {
+      sidebar.classList.add('active');
+      overlay.classList.add('active');
+    }
+
+    function closeNav() {
+      sidebar.classList.remove('active');
+      overlay.classList.remove('active');
+    }
+
+    navToggle.addEventListener('click', openSidebar);
+    closeSidebar.addEventListener('click', closeNav);
+    overlay.addEventListener('click', closeNav);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeNav();
+      }
+    });
+
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,2265 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Problem & Design Goals</title>
+  <style>
+    :root {
+      --bg: #f7f0df;
+      --paper: #fffdf8;
+      --card: #fffdfc;
+      --ink: #072c1b;
+      --ink-soft: #4d5b55;
+      --accent: #ffb43b;
+      --accent-soft: rgba(255, 197, 84, 0.22);
+      --dash: #121212;
+      --grid: rgba(7, 44, 27, 0.08);
+      --shadow: 0 16px 40px rgba(7, 44, 27, 0.08);
+      --card-shadow: 0 10px 24px rgba(7, 44, 27, 0.10);
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 700ms ease, transform 700ms ease;
+    }
+
+    .reveal.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    /* Floating Nav Button */
+    .nav-toggle {
+      position: fixed;
+      left: 22px;
+      bottom: 22px;
+      width: 58px;
+      height: 58px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(12px);
+      border-radius: 18px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 1300;
+      transition: 0.25s ease;
+    }
+
+    .nav-toggle:hover {
+      transform: translateY(-2px) scale(1.02);
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .nav-toggle .bars {
+      width: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-toggle .bars span {
+      display: block;
+      height: 2.5px;
+      background: #ffffff;
+      border-radius: 999px;
+    }
+
+    /* Sidebar */
+    .sidebar-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.32);
+      opacity: 0;
+      visibility: hidden;
+      transition: 0.25s ease;
+      z-index: 1190;
+    }
+
+    .sidebar-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 350px;
+      max-width: calc(100vw - 32px);
+      height: 100vh;
+      background: rgba(255, 255, 255, 0.96);
+      color: #111111;
+      transform: translateX(-105%);
+      transition: 0.28s ease;
+      z-index: 1200;
+      box-shadow: 18px 0 40px rgba(0, 0, 0, 0.18);
+      display: flex;
+      flex-direction: column;
+      padding: 26px 20px 24px;
+      overflow-y: auto;
+    }
+
+    .sidebar.active {
+      transform: translateX(0);
+    }
+
+    .sidebar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .sidebar-title {
+      font-size: 18px;
+      line-height: 1.3;
+      font-weight: 800;
+      color: #111111;
+    }
+
+    .sidebar-close {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      background: #f3f4f6;
+      color: #111;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-weight: 900;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-group {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      background: #ffffff;
+    }
+
+    .nav-main {
+      display: block;
+      padding: 14px 14px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #111111;
+      background: #ffffff;
+      transition: 0.2s ease;
+    }
+
+    .nav-main:hover {
+      background: #f5f7fa;
+    }
+
+    .nav-sub {
+      padding: 0 0 10px 0;
+      background: #ffffff;
+    }
+
+    .nav-sub a {
+      display: block;
+      padding: 10px 14px 10px 26px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #111111;
+      transition: 0.2s ease;
+    }
+
+    .nav-sub a:hover {
+      background: #f5f7fa;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 18px;
+      color: #5f6b77;
+      font-size: 12px;
+      line-height: 1.7;
+      font-weight: 700;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Trebuchet MS", "Gill Sans", "Gill Sans MT", "Arial Rounded MT Bold", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      overflow-x: hidden;
+      line-height: 1.4;
+      scroll-behavior: smooth;
+      background-image:
+        linear-gradient(to right, transparent 0, transparent calc(50% - 1px), rgba(7, 44, 27, 0.03) calc(50% - 1px), rgba(7, 44, 27, 0.03) calc(50% + 1px), transparent calc(50% + 1px)),
+        linear-gradient(to bottom, transparent 0, transparent calc(100% - 120px), rgba(7, 44, 27, 0.05) calc(100% - 120px), rgba(7, 44, 27, 0.05) 100%);
+      background-attachment: fixed;
+    }
+
+    .page {
+      position: relative;
+      min-height: 100vh;
+      padding: 36px 24px 36px;
+      overflow: hidden;
+      width: 100%;
+    }
+
+    .page::before,
+    .page::after {
+      content: "";
+      position: fixed;
+      z-index: 0;
+      pointer-events: none;
+      width: 240px;
+      height: 240px;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255, 196, 79, 0.18) 0 45%, transparent 46%),
+        radial-gradient(circle at 60% 40%, rgba(255, 196, 79, 0.14) 0 22%, transparent 23%);
+      filter: blur(8px);
+    }
+
+    .page::before {
+      top: -40px;
+      right: -20px;
+      transform: rotate(20deg);
+    }
+
+    .page::after {
+      bottom: -40px;
+      left: -40px;
+      transform: rotate(-18deg);
+    }
+
+    .brush {
+      display: none !important;
+    }
+
+    .section-frame {
+      position: relative;
+      z-index: 1;
+      width: min(1340px, calc(100vw - 48px));
+      margin: 0 auto 44px;
+      background: rgba(255, 255, 255, 0.68);
+      border: 4px dashed var(--dash);
+      border-radius: 34px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .hero {
+      min-height: 920px;
+      padding: 52px 48px 42px;
+      position: relative;
+    }
+
+    .hero-title {
+      text-align: center;
+      font-size: clamp(2.6rem, 5vw, 5.2rem);
+      line-height: 0.98;
+      margin: 10px 0 12px;
+      letter-spacing: -0.02em;
+      font-weight: 900;
+      color: #092b1c;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.9s ease;
+    }
+
+    .hero-title.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hero-subtitle {
+      max-width: 960px;
+      margin: 0 auto;
+      text-align: center;
+      font-size: clamp(1rem, 1.5vw, 1.28rem);
+      line-height: 1.7;
+      color: var(--ink-soft);
+      opacity: 0;
+      transform: translateY(18px);
+      transition: all 0.9s ease 0.15s;
+    }
+
+    .hero-subtitle.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hero-layout {
+      display: grid;
+      grid-template-columns: 1.06fr 1fr;
+      gap: 28px;
+      align-items: center;
+      margin-top: 34px;
+    }
+
+    .scale-wrap {
+      position: relative;
+      min-height: 560px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.92) translateY(14px);
+      animation: fadeScaleIn 1.2s ease forwards;
+      animation-delay: 0.3s;
+    }
+
+    @keyframes fadeScaleIn {
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .scale-scene {
+      width: 100%;
+      max-width: 680px;
+      aspect-ratio: 1.15 / 1;
+      position: relative;
+    }
+
+    .beam-group {
+      position: absolute;
+      left: 50%;
+      top: 47%;
+      width: 78%;
+      height: 230px;
+      transform: translate(-50%, -50%);
+      transform-origin: 50% 58%;
+      transition: transform 1.2s cubic-bezier(.2, .8, .2, 1);
+    }
+
+    .beam {
+      position: absolute;
+      left: 50%;
+      top: 104px;
+      width: 420px;
+      height: 16px;
+      background: #050505;
+      border-radius: 12px;
+      transform: translateX(-50%);
+      box-shadow: inset 0 -2px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .beam::before,
+    .beam::after {
+      content: "";
+      position: absolute;
+      width: 40px;
+      height: 16px;
+      background: #050505;
+      top: 0;
+      border-radius: 10px;
+    }
+
+    .beam::before {
+      left: -8px;
+    }
+
+    .beam::after {
+      right: -8px;
+    }
+
+    .pivot {
+      position: absolute;
+      left: 50%;
+      top: 96px;
+      width: 40px;
+      height: 40px;
+      transform: translateX(-50%);
+      background: #fffdf7;
+      border: 8px solid #050505;
+      border-radius: 50%;
+      z-index: 5;
+    }
+
+    .pillar {
+      position: absolute;
+      left: 50%;
+      top: 128px;
+      transform: translateX(-50%);
+      width: 36px;
+      height: 88px;
+      background: #050505;
+      border-radius: 12px;
+    }
+
+    .base {
+      position: absolute;
+      left: 50%;
+      top: 204px;
+      transform: translateX(-50%);
+      width: 126px;
+      height: 72px;
+      background: #050505;
+      clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+      border-radius: 10px;
+    }
+
+    .foot {
+      position: absolute;
+      left: 50%;
+      top: 267px;
+      transform: translateX(-50%);
+      width: 140px;
+      height: 16px;
+      background: #050505;
+      border-radius: 999px;
+    }
+
+    .arm {
+      position: absolute;
+      width: 6px;
+      background: #050505;
+      transform-origin: top center;
+      border-radius: 6px;
+    }
+
+    .arm.left {
+      left: 108px;
+      top: 104px;
+      height: 72px;
+      transform: rotate(24deg);
+    }
+
+    .arm.right {
+      right: 108px;
+      top: 104px;
+      height: 72px;
+      transform: rotate(-24deg);
+    }
+
+    .pan {
+      position: absolute;
+      width: 122px;
+      height: 16px;
+      background: #050505;
+      border-radius: 999px;
+      bottom: 36px;
+    }
+
+    .pan::after {
+      content: "";
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      top: 10px;
+      height: 24px;
+      background: #050505;
+      border-radius: 0 0 36px 36px;
+    }
+
+    .pan.left {
+      left: 52px;
+    }
+
+    .pan.right {
+      right: 52px;
+    }
+
+    .coin {
+      position: absolute;
+      width: 116px;
+      user-select: none;
+      pointer-events: none;
+      filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.14));
+      z-index: 6;
+    }
+
+    .coin.blue {
+      width: 114px;
+      right: 82px;
+      top: -50px;
+      opacity: 0;
+      animation: blueDrop 1.5s cubic-bezier(.18, .84, .2, 1) forwards;
+      animation-delay: 1.2s;
+    }
+
+    .coin.gold {
+      width: 116px;
+      left: 86px;
+      top: -66px;
+      opacity: 0;
+      animation: goldDrop 1.55s cubic-bezier(.18, .84, .2, 1) forwards;
+      animation-delay: 3.2s;
+    }
+
+    @keyframes blueDrop {
+      0% {
+        top: -70px;
+        opacity: 0;
+        transform: rotate(-10deg) scale(0.86);
+      }
+
+      15% {
+        opacity: 1;
+      }
+
+      78% {
+        top: 120px;
+        transform: rotate(6deg) scale(1);
+      }
+
+      88% {
+        top: 114px;
+        transform: rotate(0deg) scale(0.98);
+      }
+
+      100% {
+        top: 120px;
+        opacity: 1;
+        transform: rotate(0deg) scale(1);
+      }
+    }
+
+    @keyframes goldDrop {
+      0% {
+        top: -86px;
+        opacity: 0;
+        transform: rotate(8deg) scale(0.86);
+      }
+
+      15% {
+        opacity: 1;
+      }
+
+      78% {
+        top: 118px;
+        transform: rotate(-6deg) scale(1);
+      }
+
+      88% {
+        top: 111px;
+        transform: rotate(0deg) scale(0.98);
+      }
+
+      100% {
+        top: 118px;
+        opacity: 1;
+        transform: rotate(0deg) scale(1);
+      }
+    }
+
+    .hero-copy {
+      position: relative;
+      z-index: 2;
+      padding: 10px 8px 10px 18px;
+      opacity: 0;
+      transform: translateY(24px);
+      transition: all 0.95s ease;
+    }
+
+    .hero-copy.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .copy-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 10px;
+    }
+
+    .copy-card {
+      background: rgba(255, 255, 255, 0.72);
+      border: 2px solid rgba(13, 48, 35, 0.10);
+      border-radius: 22px;
+      padding: 20px 22px;
+      box-shadow: var(--card-shadow);
+      min-height: 150px;
+    }
+
+    .copy-card h3 {
+      margin: 0 0 10px;
+      font-size: 1.45rem;
+      line-height: 1.1;
+      font-weight: 900;
+      color: #08281b;
+    }
+
+    .copy-card p,
+    .copy-card li {
+      font-size: 1.05rem;
+      line-height: 1.65;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    .copy-card ul {
+      margin: 0;
+      padding-left: 1.1rem;
+    }
+
+    .section-note {
+      margin-top: 18px;
+      font-size: 1rem;
+      line-height: 1.75;
+      color: var(--ink-soft);
+      background: rgba(255, 255, 255, 0.62);
+      border-left: 6px solid #94ad92;
+      padding: 14px 18px;
+      border-radius: 14px;
+    }
+
+    .support-section {
+      min-height: 840px;
+      padding: 48px 44px 54px;
+      position: relative;
+    }
+
+    .support-grid {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 28px;
+      align-items: center;
+      min-height: 700px;
+    }
+
+    .support-visual {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 10px 0;
+    }
+
+    .support-visual img {
+      width: min(100%, 640px);
+      border-radius: 28px;
+      box-shadow: 0 16px 30px rgba(0, 0, 0, 0.12);
+      object-fit: cover;
+      background: #fff;
+    }
+
+    .slider-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 100%;
+    }
+
+    .eyebrow {
+      font-size: 1rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #47695b;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .slider-title {
+      font-size: clamp(2.3rem, 4vw, 4.8rem);
+      line-height: 0.98;
+      margin: 0 0 18px;
+      font-weight: 900;
+      color: #050505;
+    }
+
+    .slider-shell {
+      position: relative;
+      background: rgba(255, 255, 255, 0.72);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 24px 26px 24px;
+      min-height: 420px;
+      border: 2px solid rgba(13, 48, 35, 0.08);
+    }
+
+    .slide {
+      display: none;
+      animation: fadeIn 0.45s ease;
+    }
+
+    .slide.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .slide h3 {
+      margin: 0 0 14px;
+      font-size: 2rem;
+      line-height: 1.12;
+      color: #0b3023;
+      font-weight: 900;
+    }
+
+    .slide .lead {
+      font-size: 1.18rem;
+      line-height: 1.7;
+      color: #1f4336;
+      margin-bottom: 18px;
+    }
+
+    .bullet-box {
+      display: grid;
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .bullet {
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: #f7f4eb;
+      border: 1.5px solid rgba(13, 48, 35, 0.08);
+      box-shadow: 0 6px 16px rgba(13, 48, 35, 0.05);
+    }
+
+    .bullet strong {
+      display: block;
+      font-size: 1.08rem;
+      margin-bottom: 6px;
+      color: #0b3023;
+    }
+
+    .bullet span {
+      display: block;
+      font-size: 1rem;
+      line-height: 1.6;
+      color: #25483b;
+    }
+
+    .slider-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    .arrow-group {
+      display: flex;
+      gap: 12px;
+    }
+
+    .arrow-btn {
+      width: 52px;
+      height: 52px;
+      border: none;
+      border-radius: 50%;
+      background: #133b2b;
+      color: #fffdf7;
+      font-size: 1.4rem;
+      cursor: pointer;
+      box-shadow: 0 8px 16px rgba(19, 59, 43, 0.22);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .arrow-btn:hover {
+      transform: translateY(-2px);
+      background: #0d2d21;
+    }
+
+    .arrow-btn:active {
+      transform: translateY(1px);
+    }
+
+    .dots {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #cfd8cf;
+      transition: all 0.25s ease;
+    }
+
+    .dot.active {
+      width: 28px;
+      border-radius: 999px;
+      background: #173f2f;
+    }
+
+    .footer-tag {
+      width: min(1400px, 96%);
+      margin: 0 auto;
+      color: #3b5f51;
+      font-size: 0.98rem;
+      line-height: 1.8;
+      text-align: center;
+      padding: 2px 10px 20px;
+    }
+
+    .policy-section {
+      min-height: 920px;
+      padding: 52px 44px 56px;
+      position: relative;
+    }
+
+    .policy-section::before {
+      content: "";
+      position: absolute;
+      top: 18px;
+      right: 28px;
+      width: 220px;
+      height: 220px;
+      background:
+        radial-gradient(circle at 40% 40%, rgba(255, 196, 79, 0.20) 0 30%, transparent 31%),
+        radial-gradient(circle at 62% 56%, rgba(255, 196, 79, 0.10) 0 20%, transparent 21%);
+      filter: blur(8px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .policy-header {
+      position: relative;
+      z-index: 1;
+      margin-bottom: 28px;
+      max-width: 1180px;
+    }
+
+    .policy-eyebrow {
+      font-size: 1rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #47695b;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .policy-title {
+      font-size: clamp(2.6rem, 5vw, 5.2rem);
+      line-height: 0.95;
+      margin: 0 0 16px;
+      font-weight: 900;
+      color: #092b1c;
+      letter-spacing: -0.03em;
+    }
+
+    .policy-subtitle {
+      max-width: 980px;
+      font-size: clamp(1.06rem, 1.6vw, 1.28rem);
+      line-height: 1.72;
+      color: var(--ink-soft);
+      margin: 0;
+    }
+
+    .policy-grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 28px;
+      align-items: stretch;
+      margin-top: 28px;
+    }
+
+    .policy-main {
+      background: rgba(255, 255, 255, 0.74);
+      border: 2px solid rgba(13, 48, 35, 0.10);
+      border-radius: 28px;
+      padding: 26px 26px 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .policy-main h3 {
+      margin: 0 0 14px;
+      font-size: 2rem;
+      line-height: 1.05;
+      color: #0a2d1f;
+      font-weight: 900;
+    }
+
+    .policy-main p {
+      margin: 0 0 16px;
+      font-size: 1.06rem;
+      line-height: 1.8;
+      color: var(--ink);
+    }
+
+    .policy-main p:last-child {
+      margin-bottom: 0;
+    }
+
+    .policy-side {
+      display: grid;
+      gap: 18px;
+    }
+
+    .policy-card {
+      background: rgba(255, 255, 255, 0.74);
+      border: 2px solid rgba(13, 48, 35, 0.10);
+      border-radius: 24px;
+      padding: 22px 22px 20px;
+      box-shadow: var(--card-shadow);
+    }
+
+    .policy-card h4 {
+      margin: 0 0 12px;
+      font-size: 1.32rem;
+      line-height: 1.15;
+      font-weight: 900;
+      color: #08281b;
+    }
+
+    .policy-card p {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.72;
+      color: var(--ink);
+    }
+
+    .policy-card ul {
+      margin: 0;
+      padding-left: 1.1rem;
+    }
+
+    .policy-card li {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      line-height: 1.66;
+      color: var(--ink);
+    }
+
+    .policy-card li:last-child {
+      margin-bottom: 0;
+    }
+
+    .policy-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .policy-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: #f7f4eb;
+      border: 1.5px solid rgba(13, 48, 35, 0.10);
+      color: #123925;
+      font-weight: 800;
+      font-size: 0.96rem;
+      line-height: 1.2;
+      box-shadow: 0 6px 14px rgba(13, 48, 35, 0.05);
+    }
+
+    .policy-focus-wrap {
+      margin-top: 28px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .policy-focus-box {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.76), rgba(255, 255, 255, 0.70));
+      border: 2px solid rgba(13, 48, 35, 0.10);
+      border-radius: 28px;
+      padding: 24px 24px 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .policy-focus-title {
+      margin: 0 0 16px;
+      font-size: 1.5rem;
+      line-height: 1.1;
+      font-weight: 900;
+      color: #0b3023;
+    }
+
+    .policy-focus-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .policy-focus-item {
+      background: #f7f4eb;
+      border: 1.5px solid rgba(13, 48, 35, 0.08);
+      border-radius: 22px;
+      padding: 18px 18px 16px;
+      box-shadow: 0 6px 16px rgba(13, 48, 35, 0.05);
+    }
+
+    .policy-focus-item strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 1.04rem;
+      line-height: 1.25;
+      color: #0b3023;
+    }
+
+    .policy-focus-item span {
+      display: block;
+      font-size: 0.98rem;
+      line-height: 1.65;
+      color: #25483b;
+    }
+
+    .policy-note {
+      margin-top: 22px;
+      background: rgba(255, 255, 255, 0.68);
+      border-left: 6px solid #94ad92;
+      border-radius: 16px;
+      padding: 16px 18px;
+      color: var(--ink-soft);
+      font-size: 0.98rem;
+      line-height: 1.76;
+    }
+
+    .policy-note strong {
+      color: #0b3023;
+    }
+
+    .theory-policy-section {
+      min-height: 920px;
+      padding: 52px 44px 56px;
+      position: relative;
+    }
+
+    .theory-policy-section::before {
+      content: "";
+      position: absolute;
+      inset: 18px 16px 18px 16px;
+      border: 4px dashed #111;
+      border-radius: 26px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .theory-policy-section::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 8% 5%, rgba(232, 196, 120, 0.22) 0 7%, transparent 8%),
+        radial-gradient(circle at 92% 92%, rgba(232, 196, 120, 0.20) 0 8%, transparent 9%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0));
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .theory-policy-inner {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 420px;
+      gap: 18px;
+      align-items: start;
+      min-height: 820px;
+    }
+
+    .theory-policy-left {
+      position: relative;
+      z-index: 1;
+      min-width: 0;
+    }
+
+    .theory-policy-right {
+      position: relative;
+      z-index: 1;
+      width: 380px;
+      min-width: 380px;
+      max-width: 380px;
+      justify-self: end;
+      align-self: start;
+    }
+
+    .theory-policy-eyebrow {
+      font-size: 1rem;
+      line-height: 1.2;
+      letter-spacing: 0.06em;
+      color: #0b2d1d;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    .theory-policy-title {
+      margin: 0 0 20px;
+      font-size: clamp(2.8rem, 5vw, 5rem);
+      line-height: 0.95;
+      font-weight: 900;
+      color: #062b1c;
+      letter-spacing: -0.04em;
+    }
+
+    .theory-policy-subtitle {
+      margin: 0 0 18px;
+      font-size: 1.05rem;
+      line-height: 1.72;
+      color: var(--ink-soft);
+      max-width: 78%;
+    }
+
+    .triangle-diagram-wrap {
+      margin-top: 26px;
+    }
+
+    .triangle-stage {
+      position: relative;
+      width: 100%;
+      max-width: 760px;
+      min-height: 690px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 180px 1fr;
+      grid-template-rows: auto 170px auto;
+      align-items: center;
+      justify-items: center;
+      padding: 10px 0 28px;
+    }
+
+
+    .cycle-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .cycle-label {
+      font-size: 15px;
+      fill: #214436;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+
+    .cycle-arrow-text {
+      font-size: 13px;
+      fill: #4d685c;
+      font-weight: 700;
+    }
+
+    .asset-node {
+      position: relative;
+      width: 100%;
+      max-width: 220px;
+      min-height: 148px;
+      background: rgba(255, 255, 255, 0.74);
+      border: 2px solid rgba(13, 48, 35, 0.10);
+      border-radius: 24px;
+      box-shadow: var(--card-shadow);
+      padding: 18px 18px 16px;
+      z-index: 2;
+    }
+
+    .asset-node h4 {
+      margin: 0 0 10px;
+      font-size: 1.28rem;
+      line-height: 1.12;
+      color: #08281b;
+      font-weight: 900;
+    }
+
+    .asset-node .asset-meta {
+      display: grid;
+      gap: 8px;
+    }
+
+    .asset-tag {
+      display: inline-block;
+      width: fit-content;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: #f7f4eb;
+      border: 1.5px solid rgba(13, 48, 35, 0.08);
+      color: #153d2a;
+      font-size: 0.92rem;
+      line-height: 1.2;
+      font-weight: 800;
+    }
+
+    .asset-desc {
+      font-size: 0.95rem;
+      line-height: 1.58;
+      color: var(--ink);
+    }
+
+    .node-gold {
+      grid-column: 2;
+      grid-row: 1;
+      transform: translateY(-4px);
+    }
+
+    .node-tips {
+      grid-column: 1;
+      grid-row: 3;
+      align-self: start;
+      justify-self: start;
+      transform: translate(-10px, 18px);
+    }
+
+    .node-treasury {
+      grid-column: 3;
+      grid-row: 3;
+      align-self: start;
+      justify-self: end;
+      transform: translate(10px, 18px);
+    }
+
+    .center-ring-note {
+      position: relative;
+      grid-column: 2;
+      grid-row: 2;
+      width: 170px;
+      min-height: 170px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.78);
+      border: 2px solid rgba(13, 48, 35, 0.10);
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      color: #0b2d1d;
+      font-size: 0.98rem;
+      line-height: 1.5;
+      font-weight: 800;
+      z-index: 2;
+      transform: translateY(-6px);
+    }
+
+    .evidence-panel {
+      width: 100%;
+      max-width: 380px;
+      background: rgba(255, 255, 255, 0.74);
+      border: 2px solid rgba(13, 48, 35, 0.10);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 22px 22px 18px;
+      margin-top: 0;
+    }
+
+    .evidence-panel h3 {
+      margin: 0 0 12px;
+      font-size: 3rem;
+      line-height: 1.05;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: #0b2d1d;
+    }
+
+    .evidence-panel p {
+      margin: 0 0 14px;
+      font-size: 1.8rem;
+      line-height: 1.75;
+      color: var(--ink-soft);
+    }
+
+    .evidence-panel ul {
+      margin: 0 0 14px 1.7em;
+      padding: 0;
+    }
+
+    .evidence-panel li {
+      margin: 0 0 12px;
+      font-size: 1.3rem;
+      line-height: 1.75;
+      color: #0b2d1d;
+    }
+
+    .evidence-shot {
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1.5px solid rgba(13, 48, 35, 0.10);
+      box-shadow: var(--card-shadow);
+      background: #fff;
+      margin-bottom: 16px;
+    }
+
+    .evidence-shot img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .evidence-list {
+      margin: 0;
+      padding-left: 1.15rem;
+    }
+
+    .evidence-list li {
+      margin: 0 0 14px;
+      font-size: 1.5rem;
+      line-height: 1.7;
+      color: var(--ink);
+    }
+
+    .evidence-list li:last-child {
+      margin-bottom: 0;
+    }
+
+    .theory-policy-footnote {
+      margin-top: 14px;
+      font-size: 0.86rem;
+      line-height: 1.65;
+      color: #456153;
+    }
+
+    @media (max-width: 1200px) {
+      .theory-policy-inner {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+
+      .triangle-stage {
+        max-width: 820px;
+      }
+
+      .theory-policy-right {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        justify-self: stretch;
+      }
+
+      .evidence-panel {
+        max-width: 100%;
+      }
+
+      .theory-policy-subtitle {
+        max-width: 100%;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .theory-policy-section {
+        min-height: unset;
+        padding: 30px 18px 34px;
+      }
+
+      .triangle-stage {
+        height: 860px;
+      }
+
+      .node-gold {
+        left: 50%;
+        top: 24px;
+        transform: translateX(-50%);
+      }
+
+      .node-treasury {
+        right: 50%;
+        top: 520px;
+        transform: translateX(112%);
+      }
+
+      .node-tips {
+        left: 50%;
+        top: 520px;
+        transform: translateX(-112%);
+      }
+
+      .center-ring-note {
+        width: 164px;
+        min-height: 164px;
+        font-size: 0.94rem;
+      }
+    }
+
+    @media (max-width: 1100px) {
+      .policy-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .policy-focus-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .policy-section {
+        min-height: unset;
+        padding: 28px 18px 30px;
+      }
+
+      .policy-main,
+      .policy-card,
+      .policy-focus-box {
+        border-radius: 22px;
+        padding: 20px 18px;
+      }
+
+      .policy-focus-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .policy-title {
+        margin-bottom: 12px;
+      }
+    }
+
+    @media (max-width: 1100px) {
+
+      .hero-layout,
+      .support-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero {
+        min-height: unset;
+      }
+
+      .support-section {
+        min-height: unset;
+      }
+
+      .hero-copy {
+        padding-left: 0;
+      }
+
+      .copy-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .slider-title {
+        font-size: clamp(2rem, 7vw, 3.8rem);
+      }
+    }
+
+    @media (max-width: 720px) {
+      .page {
+        padding: 18px 10px 50px;
+      }
+
+      .hero,
+      .support-section {
+        padding: 26px 18px 28px;
+      }
+
+      .section-frame {
+        border-width: 3px;
+        border-radius: 22px;
+      }
+
+      .hero-title {
+        margin-top: 6px;
+      }
+
+      .scale-wrap {
+        min-height: 400px;
+      }
+
+      .scale-scene {
+        max-width: 96%;
+      }
+
+      .beam {
+        width: 280px;
+        top: 88px;
+      }
+
+      .pivot {
+        top: 80px;
+      }
+
+      .pillar {
+        top: 110px;
+        height: 72px;
+      }
+
+      .base {
+        top: 175px;
+        width: 100px;
+        height: 60px;
+      }
+
+      .foot {
+        top: 228px;
+        width: 110px;
+      }
+
+      .arm.left {
+        left: 60px;
+        top: 88px;
+        height: 58px;
+      }
+
+      .arm.right {
+        right: 60px;
+        top: 88px;
+        height: 58px;
+      }
+
+      .pan {
+        width: 92px;
+        bottom: 56px;
+      }
+
+      .pan.left {
+        left: 18px;
+      }
+
+      .pan.right {
+        right: 18px;
+      }
+
+      .coin.blue {
+        width: 88px;
+        right: 30px;
+      }
+
+      .coin.gold {
+        width: 88px;
+        left: 34px;
+      }
+
+      .slider-shell {
+        min-height: 500px;
+        padding: 20px 18px;
+      }
+
+      .slide h3 {
+        font-size: 1.55rem;
+      }
+
+      .slide .lead {
+        font-size: 1.04rem;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .triangle-stage {
+        max-width: 100%;
+        min-height: 860px;
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto auto;
+        row-gap: 18px;
+        padding: 8px 0 10px;
+      }
+
+      .node-gold,
+      .node-tips,
+      .node-treasury,
+      .center-ring-note {
+        grid-column: 1;
+        justify-self: center;
+        align-self: center;
+      }
+
+      .node-gold {
+        grid-row: 1;
+      }
+
+      .center-ring-note {
+        grid-row: 2;
+      }
+
+      .node-tips {
+        grid-row: 3;
+      }
+
+      .node-treasury {
+        grid-row: 4;
+      }
+
+      .asset-node {
+        max-width: 92%;
+      }
+
+      .cycle-svg {
+        display: none;
+      }
+    }
+
+    @media (max-width: 720px) {
+
+      .sidebar {
+        width: 320px;
+      }
+
+      .nav-toggle {
+        left: 16px;
+        bottom: 16px;
+        width: 54px;
+        height: 54px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+    <div class="brush top-left"></div>
+    <div class="brush top-right"></div>
+    <div class="brush bottom-right"></div>
+
+    <!-- HERO / PROBLEM & DESIGN GOALS -->
+    <section class="section-frame hero reveal">
+      <h1 id="heroTitle" class="hero-title">Problem &amp; Design Goals</h1>
+      <p id="heroSubtitle" class="hero-subtitle">
+        A stablecoin reserve is not just a static pile of safe assets. It is a dynamic balancing problem:
+        redemption credibility must be protected, reserve volatility must stay controlled, and capital efficiency
+        should improve without pushing the system toward run risk.
+      </p>
+
+      <div class="hero-layout">
+        <div class="scale-wrap">
+          <div class="scale-scene">
+            <div id="beamGroup" class="beam-group">
+              <div class="beam"></div>
+              <div class="pivot"></div>
+              <div class="pillar"></div>
+              <div class="base"></div>
+              <div class="foot"></div>
+
+              <div class="arm left"></div>
+              <div class="arm right"></div>
+
+              <div class="pan left"></div>
+              <div class="pan right"></div>
+            </div>
+
+            <img class="coin blue" src="image/coin-blue.png" alt="Blue virtual coin" />
+
+            <img class="coin gold" src="image/coin-gold.png" alt="Gold reserve coin" />
+          </div>
+        </div>
+
+        <div id="heroCopy" class="hero-copy">
+          <div class="copy-grid">
+            <div class="copy-card">
+              <h3>What is the core problem?</h3>
+              <p>
+                We are not building a generic trading strategy. We are designing a
+                <strong>dynamic reserve allocation system</strong> for stablecoin backing:
+                one that can absorb market stress, preserve redemption confidence, and avoid turning
+                reserve management into a hidden source of fragility.
+              </p>
+            </div>
+
+            <div class="copy-card">
+              <h3>Why static reserve logic is insufficient</h3>
+              <ul>
+                <li>Asset correlations shift across regimes.</li>
+                <li>Volatility tolerance falls sharply under stress.</li>
+                <li>Redemption pressure creates hard liquidity constraints.</li>
+                <li>Return-seeking behavior can undermine peg credibility.</li>
+              </ul>
+            </div>
+
+            <div class="copy-card">
+              <h3>Design goals</h3>
+              <ul>
+                <li>Maintain redemption liquidity.</li>
+                <li>Reduce reserve NAV volatility.</li>
+                <li>Improve risk-adjusted return under constraints.</li>
+                <li>Keep rules auditable and explainable.</li>
+              </ul>
+            </div>
+
+            <div class="copy-card">
+              <h3>Design principles</h3>
+              <ul>
+                <li>Dynamic instead of static.</li>
+                <li>Data-driven instead of purely heuristic.</li>
+                <li>Risk control built in, not added later.</li>
+                <li>Financially grounded and regulator-readable.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="section-note">
+            In other words, the reserve should behave like a balancing mechanism between
+            <strong>digital redemption claims</strong> and <strong>real reserve resilience</strong> —
+            not a fixed ratio on paper, but a system that stays credible when markets are no longer calm.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECOND PART / COUNTERING THE REAL RISK -->
+    <section class="section-frame support-section reveal">
+      <div class="support-grid">
+        <div class="support-visual">
+          <img src="image/ceilings.jpg" alt="A person struggling to support the ceiling under market pressure" />
+        </div>
+
+        <div class="slider-panel">
+          <div class="eyebrow">Problem reframing</div>
+          <h2 class="slider-title">Countering<br>The Real Risk:<br>A Run</h2>
+
+          <div class="slider-shell">
+            <div class="slide active">
+              <h3>When do runs actually begin?</h3>
+              <div class="lead">
+                A run usually does not begin because a token “looks different” on a screen.
+                It begins when reserve credibility becomes fragile enough that investors expect
+                others to redeem first.
+              </div>
+              <div class="bullet-box">
+                <div class="bullet">
+                  <strong>Trigger condition</strong>
+                  <span>
+                    Large fluctuations crossing a critical tolerance threshold can activate redemption pressure.
+                  </span>
+                </div>
+                <div class="bullet">
+                  <strong>Key insight</strong>
+                  <span>
+                    The threshold is not fixed. It changes with market stress, liquidity conditions, and confidence.
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="slide">
+              <h3>The threshold varies with market stress</h3>
+              <div class="lead">
+                In calm markets, users may tolerate moderate fluctuations. Under stress, tolerance collapses.
+                The same reserve loss that looked manageable before can suddenly be interpreted as a signal to exit.
+              </div>
+              <div class="bullet-box">
+                <div class="bullet">
+                  <strong>Higher market stress → lower tolerance</strong>
+                  <span>
+                    Investors shift toward low-volatility and immediately redeemable assets.
+                  </span>
+                </div>
+                <div class="bullet">
+                  <strong>Confidence loss accelerates</strong>
+                  <span>
+                    Volatility sensitivity becomes much stronger in stressed regimes.
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="slide">
+              <h3>The safety buffer also determines the ceiling</h3>
+              <div class="lead">
+                A reserve buffer is more than an accounting margin. It is the shock absorber that
+                determines how much valuation movement the system can survive before confidence cracks.
+              </div>
+              <div class="bullet-box">
+                <div class="bullet">
+                  <strong>Buffer absorbs reserve shocks</strong>
+                  <span>
+                    A stronger buffer increases room for adverse price moves without immediate run dynamics.
+                  </span>
+                </div>
+                <div class="bullet">
+                  <strong>Lower buffer → earlier run risk</strong>
+                  <span>
+                    Thin overcollateralization compresses the sustainable volatility boundary.
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="slide">
+              <h3>So the problem must be reframed</h3>
+              <div class="lead">
+                The reserve question is not “How do we maximize return?” and not even merely
+                “How do we minimize volatility?” It is:
+                <strong>How do we estimate and respect the maximum sustainable volatility under different
+                  regimes?</strong>
+              </div>
+              <div class="bullet-box">
+                <div class="bullet">
+                  <strong>Inputs</strong>
+                  <span>Market stress level + reserve buffer level + asset-state signals.</span>
+                </div>
+                <div class="bullet">
+                  <strong>Output</strong>
+                  <span>Maximum sustainable volatility and a reserve allocation that stays inside it.</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="slide">
+              <h3>Design implication for StableFormer</h3>
+              <div class="lead">
+                This is why the system needs dynamic state representation, adaptive risk control,
+                and continuous portfolio decisions instead of one-shot static optimization.
+              </div>
+              <div class="bullet-box">
+                <div class="bullet">
+                  <strong>State understanding</strong>
+                  <span>
+                    Use feature learning and temporal structure to identify changing market regimes.
+                  </span>
+                </div>
+                <div class="bullet">
+                  <strong>Action discipline</strong>
+                  <span>
+                    Use dynamic caps and risk-aware allocation so the reserve remains credible while still productive.
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="slider-controls">
+              <div class="arrow-group">
+                <button class="arrow-btn" id="prevBtn" aria-label="Previous slide">&#8592;</button>
+                <button class="arrow-btn" id="nextBtn" aria-label="Next slide">&#8594;</button>
+              </div>
+              <div class="dots" id="dots"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-frame policy-section reveal">
+      <div class="policy-header">
+        <div class="policy-eyebrow">Macro Policy Context</div>
+        <h2 class="policy-title">Hong Kong Stablecoin Issuance Is Approaching</h2>
+        <p class="policy-subtitle">
+          With Hong Kong’s stablecoin licensing regime now in force, the market is moving from narrative to execution.
+          The question is no longer simply who can issue, but who can operate under regulatory scrutiny with credible
+          reserves, robust redemption design, and transparent stabilisation logic.
+        </p>
+      </div>
+
+      <div class="policy-grid">
+        <div class="policy-main">
+          <h3>A regulatory window is opening</h3>
+          <p>
+            Hong Kong has already established a formal licensing framework for fiat-referenced stablecoin issuers.
+            The Stablecoins Ordinance took effect on August 1, 2025, and the HKMA subsequently published the
+            implementation package, including supervisory guidance, AML/CFT guidance, and explanatory notes on
+            licensing and transitional arrangements.
+          </p>
+          <p>
+            This marks a clear policy shift: stablecoins in Hong Kong are no longer a speculative edge case, but an
+            emerging regulated financial infrastructure category. At the same time, the HKMA’s posture has been
+            intentionally prudent. It has emphasized sustainable development, real use cases, and regulatory discipline
+            rather than a rush to mass issuance.
+          </p>
+          <p>
+            For teams that have already participated in stablecoin technical architecture design, this creates a strong
+            project rationale. Once issuance becomes a regulated activity, success depends not on launching a token
+            quickly, but on building a system that can satisfy regulatory expectations across reserves, redemption,
+            custody boundaries, and disclosure.
+          </p>
+
+          <div class="policy-pill-row">
+            <div class="policy-pill">Licensing framework in force</div>
+            <div class="policy-pill">Real-world use cases matter</div>
+            <div class="policy-pill">Compliance becomes product design</div>
+          </div>
+        </div>
+
+        <div class="policy-side">
+          <div class="policy-card">
+            <h4>What the policy signal tells us</h4>
+            <p>
+              Hong Kong is creating a gateway for regulated issuance, but under a high-trust model. The policy message
+              is clear: market access will belong to issuers that can demonstrate operational integrity, financial
+              safety,
+              and long-term governance discipline.
+            </p>
+          </div>
+
+          <div class="policy-card">
+            <h4>Why this strengthens the project thesis</h4>
+            <ul>
+              <li>We have already been involved in stablecoin technical architecture building.</li>
+              <li>The next phase of competition will be driven by compliance depth, not marketing speed.</li>
+              <li>Issuance readiness now requires integrated design across technology, reserves, redemption, and
+                controls.</li>
+              <li>This creates a strong motivation to build toward a regulated, application-oriented issuance framework.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="policy-focus-wrap">
+        <div class="policy-focus-box">
+          <h3 class="policy-focus-title">HKMA Focus Areas We Understand Well</h3>
+
+          <div class="policy-focus-grid">
+            <div class="policy-focus-item">
+              <strong>Reserve Asset Management</strong>
+              <span>
+                Reserve assets must be credible, properly managed, and capable of supporting redemption confidence
+                under stress.
+              </span>
+            </div>
+
+            <div class="policy-focus-item">
+              <strong>Redemption Arrangements</strong>
+              <span>
+                Redemption should be feasible, timely, and operationally clear, with strong confidence around par-value
+                exit mechanisms.
+              </span>
+            </div>
+
+            <div class="policy-focus-item">
+              <strong>Segregation of Client Assets</strong>
+              <span>
+                Client-related assets and issuer assets need clear legal and operational separation to protect users and
+                preserve trust boundaries.
+              </span>
+            </div>
+
+            <div class="policy-focus-item">
+              <strong>Transparency of Stabilisation Mechanism</strong>
+              <span>
+                The stabilisation logic must be understandable, verifiable, and supported by consistent disclosures and
+                governance processes.
+              </span>
+            </div>
+          </div>
+
+          <div class="policy-note">
+            <strong>Strategic implication:</strong> the upcoming Hong Kong stablecoin market will likely reward teams
+            that
+            can combine technical architecture experience with regulatory execution capability. In that context,
+            building
+            for issuance is not merely a product decision—it is a regulated infrastructure opportunity.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-frame theory-policy-section reveal">
+      <div class="theory-policy-inner">
+        <div class="theory-policy-left">
+          <div class="theory-policy-eyebrow">Extended from Theory and Policy...</div>
+          <h2 class="theory-policy-title">Triangular Checks and Balances in Reserve Assets</h2>
+          <p class="theory-policy-subtitle">
+            Building on both macro policy logic and reserve-asset theory, a more resilient reserve design can be framed
+            as a
+            three-way balancing mechanism among <strong>Gold</strong>, <strong>U.S. Dollar / U.S. Treasuries</strong>,
+            and
+            <strong>TIPS</strong>. Each leg addresses a different source of volatility, inflation sensitivity, and
+            liquidity need.
+          </p>
+
+          <div class="triangle-diagram-wrap">
+            <div class="triangle-stage">
+              <svg class="cycle-svg" viewBox="0 0 760 690" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs>
+                  <marker id="arrowHead" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+                    <path d="M0,0 L12,6 L0,12 Z" fill="#23493a"></path>
+                  </marker>
+                </defs>
+
+                <!-- Gold → USD Treasuries -->
+                <path d="M398 150 C540 175, 640 280, 658 430" fill="none" stroke="#23493a" stroke-width="4"
+                  stroke-linecap="round" marker-end="url(#arrowHead)" />
+                <text x="500" y="255" class="cycle-label">Gold → USD Treasuries</text>
+                <text x="500" y="278" class="cycle-arrow-text">hedges dollar rate risk</text>
+
+                <!-- USD Treasuries → TIPS -->
+                <path d="M610 525 C490 620, 255 620, 128 525" fill="none" stroke="#23493a" stroke-width="4"
+                  stroke-linecap="round" marker-end="url(#arrowHead)" />
+                <text x="345" y="650" class="cycle-label">USD Treasuries → TIPS</text>
+                <text x="350" y="673" class="cycle-arrow-text">ensures sufficient liquidity</text>
+
+                <!-- TIPS → Gold -->
+                <path d="M100 430 C118 282, 220 176, 342 150" fill="none" stroke="#23493a" stroke-width="4"
+                  stroke-linecap="round" marker-end="url(#arrowHead)" />
+                <text x="52" y="255" class="cycle-label">TIPS → Gold</text>
+                <text x="52" y="278" class="cycle-arrow-text">mutual volatility offset</text>
+              </svg>
+              <div class="asset-node node-gold">
+                <h4>Gold</h4>
+                <div class="asset-meta">
+                  <span class="asset-tag">Volatility: higher, typically ~12–15%</span>
+                  <span class="asset-tag">Liquidity: deep global market, but lower than cash/T-bills</span>
+                  <div class="asset-desc">
+                    Functions as a hedge against USD debasement, systemic stress, and monetary regime uncertainty.
+                  </div>
+                </div>
+              </div>
+
+              <div class="center-ring-note">
+                Three assets with distinct risk, liquidity, and hedge roles
+              </div>
+
+              <div class="asset-node node-tips">
+                <h4>TIPS</h4>
+                <div class="asset-meta">
+                  <span class="asset-tag">Volatility: moderate, inflation-sensitive</span>
+                  <span class="asset-tag">Liquidity: lower than nominal Treasuries, but institutionally robust</span>
+                  <div class="asset-desc">
+                    Offers defensive inflation-linked return characteristics and complements gold in volatility
+                    transmission.
+                  </div>
+                </div>
+              </div>
+
+              <div class="asset-node node-treasury">
+                <h4>USD / U.S. Treasuries</h4>
+                <div class="asset-meta">
+                  <span class="asset-tag">Volatility: low to very low</span>
+                  <span class="asset-tag">Liquidity: core liquidity anchor</span>
+                  <div class="asset-desc">
+                    Provides immediate liquidity capacity, reserve efficiency, and redemption support under normal
+                    conditions.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="theory-policy-right">
+          <div class="evidence-panel">
+            <h3>Empirical Evidence</h3>
+            <p>
+              The findings below provide direct support for the complementary hedging relationship between Gold and
+              TIPS within a reserve framework.
+            </p>
+
+            <ul class="evidence-list">
+              <li>
+                TIPS appears as a major net risk transmitter, while Gold acts as a major net risk receiver in the
+                complementary hedge structure.
+              </li>
+              <li>
+                Long Gold / Short TIPS can eliminate approximately <strong>87%</strong> of portfolio volatility risk
+                in the pre-Covid period.
+              </li>
+              <li>
+                During Covid-period stress, the same hedge logic can eliminate approximately <strong>99%</strong> of
+                portfolio volatility risk.
+              </li>
+            </ul>
+
+            <div class="theory-policy-footnote">
+              Source shown in screenshot: Papaioannou et al. (2023), Arikano et al. (2019).
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <!-- Sidebar overlay -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">Site Navigation</div>
+      <button class="sidebar-close" id="closeSidebar" aria-label="Close navigation">✕</button>
+    </div>
+
+    <nav class="nav-list">
+      <div class="nav-group">
+        <a class="nav-main" href="index.html">Home Page</a>
+      </div>
+
+      <div class="nav-group">
+        <a class="nav-main">Background</a>
+        <div class="nav-sub">
+          <a href="dollar-peg-dilemma.html">The Dollar Peg Dilemma</a>
+          <a href="problem-design-goals.html">Problem &amp; Design Goals</a>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <a class="nav-main" href="framework-overview.html">StableFormer Framework Overview</a>
+        <div class="nav-sub">
+          <a href="representation-layer.html">Representation Layer</a>
+          <a href="policy-layer.html">Policy Layer</a>
+          <a href="constraint-execution.html">Constraint &amp; Execution</a>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <a class="nav-main" href="results-evaluation.html">Results &amp; Evaluation</a>
+      </div>
+
+      <div class="nav-group">
+        <a class="nav-main" href="strengths-limits-benchmarking.html">Strengths, Limits &amp; Benchmarking</a>
+      </div>
+
+      <div class="nav-group">
+        <a class="nav-main" href="outlook-implications.html">Outlook &amp; Implications</a>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      StableFormer Project Website<br />
+      Click any title to navigate to the corresponding page.
+    </div>
+  </aside>
+
+  <!-- Floating Nav Button -->
+  <button class="nav-toggle" id="navToggle" aria-label="Open navigation">
+    <div class="bars">
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+  </button>
+
+  <script>
+    const revealEls = document.querySelectorAll('.reveal');
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('show');
+        }
+      });
+    }, { threshold: 0.12 });
+
+    revealEls.forEach((el) => observer.observe(el));
+
+    document.querySelectorAll('.image-button').forEach((btn) => {
+      btn.addEventListener('mousemove', (e) => {
+        const rect = btn.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const percentX = (x / rect.width) * 100;
+        const percentY = (y / rect.height) * 100;
+        btn.style.background = `radial-gradient(circle at ${percentX}% ${percentY}%, rgba(255,255,255,0.12), transparent 34%)`;
+      });
+
+      btn.addEventListener('mouseleave', () => {
+        btn.style.background = 'transparent';
+      });
+    });
+
+    // ===== HERO SEQUENCE =====
+    const beamGroup = document.getElementById("beamGroup");
+    const heroTitle = document.getElementById("heroTitle");
+    const heroSubtitle = document.getElementById("heroSubtitle");
+    const heroCopy = document.getElementById("heroCopy");
+
+    // Initial slight neutral tilt
+    beamGroup.style.transform = "translate(-50%, -50%) rotate(0deg)";
+
+    // Blue virtual coin falls first -> right side dips
+    setTimeout(() => {
+      beamGroup.style.transform = "translate(-50%, -50%) rotate(8deg)";
+    }, 2200);
+
+    // Gold coin falls after -> rebalance
+    setTimeout(() => {
+      beamGroup.style.transform = "translate(-50%, -50%) rotate(0deg)";
+    }, 4300);
+
+    // Text appears after balancing
+    setTimeout(() => {
+      heroTitle.classList.add("show");
+      heroSubtitle.classList.add("show");
+      heroCopy.classList.add("show");
+    }, 5050);
+
+    // ===== SLIDER =====
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const dotsWrap = document.getElementById("dots");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    let current = 0;
+
+    function renderDots() {
+      dotsWrap.innerHTML = "";
+      slides.forEach((_, idx) => {
+        const dot = document.createElement("div");
+        dot.className = "dot" + (idx === current ? " active" : "");
+        dot.addEventListener("click", () => {
+          current = idx;
+          updateSlides();
+        });
+        dotsWrap.appendChild(dot);
+      });
+    }
+
+    function updateSlides() {
+      slides.forEach((slide, idx) => {
+        slide.classList.toggle("active", idx === current);
+      });
+      renderDots();
+    }
+
+    prevBtn.addEventListener("click", () => {
+      current = (current - 1 + slides.length) % slides.length;
+      updateSlides();
+    });
+
+    nextBtn.addEventListener("click", () => {
+      current = (current + 1) % slides.length;
+      updateSlides();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") {
+        current = (current - 1 + slides.length) % slides.length;
+        updateSlides();
+      } else if (e.key === "ArrowRight") {
+        current = (current + 1) % slides.length;
+        updateSlides();
+      }
+    });
+    const navToggle = document.getElementById('navToggle');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    const closeSidebar = document.getElementById('closeSidebar');
+
+    function openSidebar() {
+      sidebar.classList.add('active');
+      overlay.classList.add('active');
+    }
+
+    function closeNav() {
+      sidebar.classList.remove('active');
+      overlay.classList.remove('active');
+    }
+
+    navToggle.addEventListener('click', openSidebar);
+    closeSidebar.addEventListener('click', closeNav);
+    overlay.addEventListener('click', closeNav);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeNav();
+      }
+    });
+    updateSlides();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,2232 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Representation Layer | StableFormer</title>
+
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['\\(', '\\)'], ['\\[', '\\]']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      },
+      svg: {
+        fontCache: 'global'
+      }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+  <style>
+    :root {
+      --bg: #f4f1e8;
+      --paper: #fbf8f0;
+      --panel: rgba(255, 255, 255, 0.8);
+      --panel-strong: rgba(255, 255, 255, 0.9);
+      --ink: #183224;
+      --ink-soft: #486352;
+      --green-1: #234a34;
+      --green-2: #346949;
+      --green-3: #5f8d68;
+      --green-4: #dbe7d8;
+      --gold: #b68b2d;
+      --gold-soft: #efe2b9;
+      --line: rgba(24, 50, 36, 0.12);
+      --line-strong: rgba(24, 50, 36, 0.2);
+      --shadow: 0 18px 50px rgba(27, 51, 36, 0.12);
+      --shadow-soft: 0 10px 28px rgba(27, 51, 36, 0.08);
+      --radius-xl: 28px;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --maxw: 1380px;
+      --transition: 260ms ease;
+      --code-bg: #11161c;
+      --code-panel: #0d1117;
+      --code-line: rgba(255, 255, 255, 0.06);
+      --code-text: #e6edf3;
+      --code-soft: #94a3b8;
+      --code-blue: #79c0ff;
+      --code-green: #7ee787;
+      --code-gold: #e3b341;
+      --code-purple: #d2a8ff;
+      --code-red: #ff7b72;
+      --code-cyan: #56d4dd;
+      --hero-accent: rgba(35, 74, 52, 0.08);
+      --warn: #7a5a0d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    /* Floating Nav Button */
+    .nav-toggle {
+      position: fixed;
+      left: 22px;
+      bottom: 22px;
+      width: 58px;
+      height: 58px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(12px);
+      border-radius: 18px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 1300;
+      transition: 0.25s ease;
+    }
+
+    .nav-toggle:hover {
+      transform: translateY(-2px) scale(1.02);
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .nav-toggle .bars {
+      width: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-toggle .bars span {
+      display: block;
+      height: 2.5px;
+      background: #ffffff;
+      border-radius: 999px;
+    }
+
+    /* Sidebar */
+    .sidebar-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.32);
+      opacity: 0;
+      visibility: hidden;
+      transition: 0.25s ease;
+      z-index: 1190;
+    }
+
+    .sidebar-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 350px;
+      max-width: calc(100vw - 32px);
+      height: 100vh;
+      background: rgba(255, 255, 255, 0.96);
+      color: #111111;
+      transform: translateX(-105%);
+      transition: 0.28s ease;
+      z-index: 1200;
+      box-shadow: 18px 0 40px rgba(0, 0, 0, 0.18);
+      display: flex;
+      flex-direction: column;
+      padding: 26px 20px 24px;
+      overflow-y: auto;
+    }
+
+    .sidebar.active {
+      transform: translateX(0);
+    }
+
+    .sidebar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .sidebar-title {
+      font-size: 18px;
+      line-height: 1.3;
+      font-weight: 800;
+      color: #111111;
+    }
+
+    .sidebar-close {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      background: #f3f4f6;
+      color: #111;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-weight: 900;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-group {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      background: #ffffff;
+    }
+
+    .nav-main {
+      display: block;
+      padding: 14px 14px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #111111;
+      background: #ffffff;
+      transition: 0.2s ease;
+    }
+
+    .nav-main:hover {
+      background: #f5f7fa;
+    }
+
+    .nav-sub {
+      padding: 0 0 10px 0;
+      background: #ffffff;
+    }
+
+    .nav-sub a {
+      display: block;
+      padding: 10px 14px 10px 26px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #111111;
+      transition: 0.2s ease;
+    }
+
+    .nav-sub a:hover {
+      background: #f5f7fa;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 18px;
+      color: #5f6b77;
+      font-size: 12px;
+      line-height: 1.7;
+      font-weight: 700;
+    }
+
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(215, 230, 216, 0.72), transparent 30%),
+        radial-gradient(circle at bottom right, rgba(239, 226, 185, 0.4), transparent 24%),
+        linear-gradient(180deg, #f9f6ef 0%, #f1eee5 100%);
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .page-shell {
+      min-height: 100vh;
+      position: relative;
+    }
+
+    .floating-orb {
+      position: fixed;
+      border-radius: 999px;
+      pointer-events: none;
+      filter: blur(8px);
+      opacity: 0.22;
+      z-index: 0;
+      animation: drift 16s ease-in-out infinite alternate;
+    }
+
+    .orb-a {
+      width: 260px;
+      height: 260px;
+      top: 6vh;
+      left: -80px;
+      background: rgba(182, 139, 45, 0.18);
+    }
+
+    .orb-b {
+      width: 220px;
+      height: 220px;
+      right: -60px;
+      top: 28vh;
+      background: rgba(67, 117, 82, 0.16);
+      animation-duration: 19s;
+    }
+
+    .orb-c {
+      width: 180px;
+      height: 180px;
+      left: 16%;
+      bottom: 8vh;
+      background: rgba(95, 141, 104, 0.14);
+      animation-duration: 22s;
+    }
+
+    @keyframes drift {
+      from {
+        transform: translateY(-14px) translateX(0px);
+      }
+
+      to {
+        transform: translateY(18px) translateX(14px);
+      }
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      background: rgba(249, 246, 239, 0.72);
+      border-bottom: 1px solid rgba(24, 50, 36, 0.08);
+    }
+
+    .topbar-inner {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, var(--green-1), var(--green-3));
+      display: grid;
+      place-items: center;
+      color: white;
+      font-weight: 900;
+      box-shadow: var(--shadow-soft);
+      letter-spacing: -0.05em;
+    }
+
+    .brand-copy .eyebrow {
+      font-size: 1rem;
+      color: var(--ink-soft);
+      margin-bottom: 2px;
+    }
+
+    .brand-copy .title {
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      white-space: nowrap;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .nav-pill {
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.55);
+      color: var(--ink-soft);
+      font-size: 0.94rem;
+      font-weight: 600;
+      transition: transform var(--transition), border-color var(--transition), background var(--transition), color var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-pill:hover,
+    .nav-pill.active {
+      transform: translateY(-2px);
+      border-color: rgba(36, 74, 52, 0.28);
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--green-1);
+    }
+
+    .dropdown {
+      position: relative;
+    }
+
+    .dropdown-toggle::after {
+      content: "▾";
+      font-size: 0.8rem;
+      line-height: 1;
+      transition: transform var(--transition);
+    }
+
+    .dropdown:hover .dropdown-toggle::after {
+      transform: rotate(180deg);
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      top: calc(100% + 10px);
+      left: 0;
+      min-width: 260px;
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(24, 50, 36, 0.1);
+      border-radius: 18px;
+      box-shadow: 0 18px 40px rgba(27, 51, 36, 0.14);
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(8px);
+      transition: opacity var(--transition), transform var(--transition), visibility var(--transition);
+      z-index: 50;
+    }
+
+    .dropdown:hover .dropdown-menu {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .dropdown-item {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      background: transparent;
+      transition: background var(--transition), color var(--transition), transform var(--transition);
+    }
+
+    .dropdown-item:hover,
+    .dropdown-item.current {
+      background: rgba(219, 231, 216, 0.55);
+      color: var(--green-1);
+      transform: translateX(2px);
+    }
+
+    .hero,
+    .section,
+    .footer-note {
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 42px 24px 30px;
+    }
+
+    .hero-card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.62));
+      border: 1px solid rgba(24, 50, 36, 0.1);
+      border-radius: 34px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 26px;
+      padding: 36px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--green-2);
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      font-size: clamp(2.4rem, 5vw, 4.4rem);
+      line-height: 0.96;
+      letter-spacing: -0.06em;
+      font-weight: 900;
+      max-width: 10ch;
+    }
+
+    .hero-subtitle {
+      margin: 0 0 18px;
+      font-size: 1.06rem;
+      line-height: 1.82;
+      color: var(--ink-soft);
+      max-width: 68ch;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 26px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 13px 18px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform var(--transition), box-shadow var(--transition), background var(--transition), color var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      color: white;
+      background: linear-gradient(145deg, var(--green-1), var(--green-2));
+      box-shadow: 0 12px 24px rgba(35, 74, 52, 0.22);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 18px 28px rgba(35, 74, 52, 0.28);
+    }
+
+    .btn-secondary {
+      color: var(--green-1);
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--line);
+    }
+
+    .btn-secondary:hover {
+      transform: translateY(-2px);
+      background: white;
+    }
+
+    .hero-visual {
+      position: relative;
+      min-height: 440px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-diagram {
+      width: 100%;
+      max-width: 580px;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(24, 50, 36, 0.1);
+      box-shadow: var(--shadow-soft);
+      border-radius: 30px;
+      padding: 22px;
+    }
+
+    .diagram-title {
+      font-size: 0.88rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--ink-soft);
+      margin-bottom: 18px;
+      font-weight: 700;
+    }
+
+    .rep-flow {
+      display: grid;
+      gap: 12px;
+    }
+
+    .flow-box {
+      border-radius: 18px;
+      padding: 14px 16px;
+      background: linear-gradient(180deg, #ffffff, #f7f5ee);
+      border: 1px solid rgba(24, 50, 36, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .flow-box::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 5px;
+      background: linear-gradient(180deg, var(--green-2), var(--gold));
+    }
+
+    .flow-box strong {
+      display: block;
+      font-size: 1rem;
+      margin-bottom: 6px;
+      color: var(--green-1);
+      padding-left: 8px;
+    }
+
+    .flow-box span {
+      display: block;
+      font-size: 0.94rem;
+      line-height: 1.6;
+      color: var(--ink-soft);
+      padding-left: 8px;
+    }
+
+    .arrow {
+      width: 2px;
+      height: 18px;
+      margin: 0 auto;
+      background: linear-gradient(180deg, rgba(52, 105, 73, 0.18), rgba(52, 105, 73, 0.65));
+      position: relative;
+      border-radius: 999px;
+    }
+
+    .arrow::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -4px;
+      transform: translateX(-50%) rotate(45deg);
+      width: 8px;
+      height: 8px;
+      border-right: 2px solid rgba(52, 105, 73, 0.72);
+      border-bottom: 2px solid rgba(52, 105, 73, 0.72);
+    }
+
+    .section {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 0 24px 42px;
+    }
+
+    .section-card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.58));
+      border: 1px solid rgba(24, 50, 36, 0.1);
+      border-radius: 34px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .section-inner {
+      padding: 34px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: end;
+      margin-bottom: 26px;
+      flex-wrap: wrap;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: clamp(1.8rem, 3vw, 3rem);
+      line-height: 1.02;
+      letter-spacing: -0.05em;
+      font-weight: 900;
+    }
+
+    .section-note {
+      max-width: 64ch;
+      font-size: 1rem;
+      line-height: 1.75;
+      color: var(--ink-soft);
+    }
+
+    .section-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(24, 50, 36, 0.08);
+      border-radius: 26px;
+      padding: 24px;
+    }
+
+    .panel h3 {
+      margin: 0 0 14px;
+      font-size: 1.52rem;
+      line-height: 1.08;
+      letter-spacing: -0.04em;
+      font-weight: 850;
+      color: var(--green-1);
+    }
+
+    .panel p {
+      margin: 0 0 14px;
+      font-size: 1rem;
+      line-height: 1.8;
+      color: var(--ink-soft);
+    }
+
+    .module-stack {
+      display: grid;
+      gap: 18px;
+    }
+
+    .module-card {
+      position: relative;
+      border-radius: 22px;
+      border: 1px solid rgba(24, 50, 36, 0.08);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(248, 246, 239, 0.94));
+      padding: 20px;
+      overflow: hidden;
+    }
+
+    .module-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 6px;
+      background: linear-gradient(180deg, var(--green-2), var(--gold));
+    }
+
+    .module-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding-left: 8px;
+    }
+
+    .module-kicker {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--green-2);
+      font-weight: 800;
+    }
+
+    .module-name {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: -0.03em;
+      color: var(--green-1);
+      font-weight: 900;
+    }
+
+    .signal-badge {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(219, 231, 216, 0.72);
+      border: 1px solid rgba(24, 50, 36, 0.08);
+      font-size: 0.82rem;
+      color: var(--green-1);
+      font-weight: 800;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+      padding-left: 8px;
+    }
+
+    .info-cell {
+      border-radius: 16px;
+      padding: 14px;
+      background: rgba(244, 241, 232, 0.88);
+      border: 1px solid rgba(24, 50, 36, 0.08);
+    }
+
+    .info-cell .label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--ink-soft);
+      margin-bottom: 8px;
+      font-weight: 800;
+    }
+
+    .info-cell .value {
+      font-size: 0.96rem;
+      line-height: 1.65;
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .bullet-list {
+      margin: 0;
+      padding-left: 1.1em;
+    }
+
+    .bullet-list li {
+      margin: 0 0 10px;
+      line-height: 1.72;
+      color: var(--ink);
+    }
+
+    .benefit-ribbon {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+      padding-left: 8px;
+    }
+
+    .benefit-chip {
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(239, 226, 185, 0.85), rgba(255, 255, 255, 0.95));
+      border: 1px solid rgba(182, 139, 45, 0.22);
+      color: #7a5a0d;
+      font-size: 0.86rem;
+      font-weight: 800;
+    }
+
+    .spotlight-panel {
+      position: sticky;
+      top: 96px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .visual-card {
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid rgba(24, 50, 36, 0.08);
+      background: linear-gradient(160deg, #173a28 0%, #29543b 35%, #6e986f 100%);
+      min-height: 260px;
+      position: relative;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .visual-card.revol {
+      background:
+        radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.14), transparent 24%),
+        linear-gradient(160deg, #2c2415 0%, #6a5224 38%, #c3a052 100%);
+      box-shadow: 0 20px 42px rgba(182, 139, 45, 0.18);
+    }
+
+    .visual-card.fusion {
+      background:
+        radial-gradient(circle at 22% 24%, rgba(255, 255, 255, 0.14), transparent 26%),
+        linear-gradient(160deg, #183224 0%, #2a6145 38%, #7ea883 100%);
+    }
+
+    .visual-card svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .visual-copy {
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      bottom: 18px;
+      color: white;
+      z-index: 2;
+    }
+
+    .visual-copy h4 {
+      margin: 0 0 8px;
+      font-size: 1.18rem;
+      font-weight: 850;
+      letter-spacing: -0.03em;
+    }
+
+    .visual-copy p {
+      margin: 0;
+      color: rgba(255, 255, 255, 0.88);
+      line-height: 1.62;
+      font-size: 0.94rem;
+    }
+
+    .what-why-card {
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(24, 50, 36, 0.08);
+      border-radius: 22px;
+      padding: 18px;
+    }
+
+    .what-why-card h4 {
+      margin: 0 0 12px;
+      font-size: 0.94rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--green-2);
+    }
+
+    .two-col-points {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .point-box {
+      border-radius: 16px;
+      padding: 14px;
+      background: rgba(244, 241, 232, 0.88);
+      border: 1px solid rgba(24, 50, 36, 0.08);
+    }
+
+    .point-box strong {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--green-1);
+      font-size: 0.96rem;
+    }
+
+    .point-box span {
+      color: var(--ink-soft);
+      line-height: 1.68;
+      font-size: 0.94rem;
+    }
+
+    .revol-highlight {
+      position: relative;
+      overflow: hidden;
+      border-radius: 28px;
+      padding: 24px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 248, 230, 0.82));
+      border: 1px solid rgba(182, 139, 45, 0.22);
+      box-shadow: 0 22px 48px rgba(182, 139, 45, 0.14);
+    }
+
+    .revol-highlight::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.24), transparent 18%),
+        radial-gradient(circle at 15% 85%, rgba(182, 139, 45, 0.08), transparent 22%);
+      pointer-events: none;
+    }
+
+    .revol-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(182, 139, 45, 0.22);
+      color: #7a5a0d;
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 14px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .formula-card {
+      margin-top: 18px;
+      border-radius: 22px;
+      padding: 18px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(182, 139, 45, 0.2);
+      position: relative;
+      z-index: 1;
+    }
+
+    .formula-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: #7a5a0d;
+      margin-bottom: 10px;
+      font-weight: 800;
+    }
+
+    .formula-main {
+      font-size: clamp(1.25rem, 2.4vw, 1.8rem);
+      color: var(--green-1);
+      font-weight: 800;
+      line-height: 1.6;
+      word-break: break-word;
+    }
+
+    .formula-explain {
+      margin-top: 12px;
+      color: var(--ink-soft);
+      line-height: 1.76;
+      font-size: 0.98rem;
+    }
+
+    .summary-banner {
+      margin-top: 18px;
+      border-radius: 18px;
+      padding: 16px 18px;
+      background: linear-gradient(90deg, rgba(182, 139, 45, 0.12), rgba(255, 255, 255, 0.82));
+      border-left: 5px solid var(--gold);
+      color: var(--ink);
+      line-height: 1.76;
+      font-weight: 600;
+      position: relative;
+      z-index: 1;
+    }
+
+    .advantage-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 18px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .adv-card {
+      border-radius: 16px;
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(182, 139, 45, 0.18);
+      text-align: center;
+    }
+
+    .adv-card .mini {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: #7a5a0d;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .adv-card .big {
+      color: var(--green-1);
+      font-size: 0.96rem;
+      font-weight: 800;
+      line-height: 1.45;
+    }
+
+    .code-highlights {
+      margin-top: 20px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .code-card {
+      border-radius: 24px;
+      overflow: hidden;
+      background: var(--code-panel);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 18px 34px rgba(10, 15, 20, 0.24);
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01));
+    }
+
+    .code-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+    }
+
+    .dot.red {
+      background: #ff5f56;
+    }
+
+    .dot.yellow {
+      background: #ffbd2e;
+    }
+
+    .dot.green {
+      background: #27c93f;
+    }
+
+    .file-label {
+      color: var(--code-soft);
+      font-size: 0.88rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .code-tag {
+      color: var(--code-green);
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .code-meta {
+      padding: 16px 18px 8px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0));
+      color: white;
+    }
+
+    .code-meta h4 {
+      margin: 0 0 8px;
+      font-size: 1.08rem;
+      font-weight: 850;
+      letter-spacing: -0.03em;
+    }
+
+    .code-meta p {
+      margin: 0 0 12px;
+      color: #c6d1dd;
+      line-height: 1.7;
+      font-size: 0.94rem;
+    }
+
+    .code-benefits {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .code-benefit {
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: rgba(121, 192, 255, 0.08);
+      border: 1px solid rgba(121, 192, 255, 0.18);
+      color: #b9d9ff;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    pre {
+      margin: 0;
+      padding: 0 0 18px;
+      overflow-x: auto;
+      background: transparent;
+    }
+
+    code {
+      display: block;
+      min-width: 100%;
+      padding: 0 18px;
+      color: var(--code-text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 0.91rem;
+      line-height: 1.8;
+      white-space: pre;
+    }
+
+    .line {
+      display: block;
+      padding: 0 0 0 44px;
+      position: relative;
+      border-left: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .line:nth-child(odd) {
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .line::before {
+      content: attr(data-ln);
+      position: absolute;
+      left: 0;
+      width: 34px;
+      color: #6e7681;
+      text-align: right;
+      padding-right: 10px;
+    }
+
+    .kw {
+      color: var(--code-purple);
+    }
+
+    .fn {
+      color: var(--code-blue);
+    }
+
+    .nm {
+      color: var(--code-gold);
+    }
+
+    .tx {
+      color: var(--code-text);
+    }
+
+    .cm {
+      color: #8b949e;
+      font-style: italic;
+    }
+
+    .st {
+      color: var(--code-green);
+    }
+
+    .op {
+      color: var(--code-red);
+    }
+
+    .va {
+      color: var(--code-cyan);
+    }
+
+    .fusion-flow {
+      display: grid;
+      gap: 12px;
+    }
+
+    .fusion-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .fusion-pill {
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(24, 50, 36, 0.08);
+      color: var(--green-1);
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .fusion-arrow {
+      color: var(--green-2);
+      font-weight: 900;
+      font-size: 1rem;
+    }
+
+    .footer-note {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 0 24px 56px;
+      z-index: 1;
+      position: relative;
+    }
+
+    .footer-card {
+      border-radius: 28px;
+      border: 1px solid rgba(24, 50, 36, 0.1);
+      background: rgba(255, 255, 255, 0.66);
+      box-shadow: var(--shadow-soft);
+      padding: 22px 24px;
+      color: var(--ink-soft);
+      line-height: 1.8;
+      font-size: 0.98rem;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 700ms ease, transform 700ms ease;
+    }
+
+    .reveal.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    mjx-container[jax="SVG"] {
+      margin: 0 !important;
+    }
+
+    .formula-main mjx-container {
+      display: block !important;
+    }
+
+    @media (max-width: 1120px) {
+
+      .hero-grid,
+      .section-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .spotlight-panel {
+        position: static;
+      }
+
+      .advantage-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 760px) {
+
+      .topbar-inner,
+      .hero,
+      .section,
+      .footer-note {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .hero-grid,
+      .section-inner {
+        padding: 22px;
+      }
+
+      h1 {
+        max-width: none;
+      }
+
+      .info-grid,
+      .advantage-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .dropdown-menu {
+        min-width: 220px;
+        left: auto;
+        right: 0;
+      }
+
+      code {
+        font-size: 0.84rem;
+      }
+    }
+
+    @media (max-width: 720px) {
+
+      .sidebar {
+        width: 320px;
+      }
+
+      .nav-toggle {
+        left: 16px;
+        bottom: 16px;
+        width: 54px;
+        height: 54px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page-shell">
+    <div class="floating-orb orb-a"></div>
+    <div class="floating-orb orb-b"></div>
+    <div class="floating-orb orb-c"></div>
+
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark">SF</div>
+          <div class="brand-copy">
+            <div class="eyebrow">StableFormer</div>
+            <div class="title">Stablecoin reserve allocation under regulation and stress</div>
+          </div>
+        </div>
+
+        <nav class="nav-links">
+          <a class="nav-pill" href="index.html#inputs">Market &amp; Indicator Inputs</a>
+
+          <div class="dropdown">
+            <a class="nav-pill dropdown-toggle active" href="index.html#overview">Framework Layers</a>
+            <div class="dropdown-menu">
+              <a class="dropdown-item current" href="representation-layer.html">Representation Layer</a>
+              <a class="dropdown-item" href="policy-layer.html">Policy Layer</a>
+              <a class="dropdown-item" href="constraint-execution-layer.html">Constraint &amp; Execution</a>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <section class="hero reveal">
+      <div class="hero-card">
+        <div class="hero-grid">
+          <div>
+            <div class="eyebrow"></div>
+            <h1>Representation Layer</h1>
+            <p class="hero-subtitle">
+              The Representation Layer in this project is built directly from the existing
+              <strong>Stableformer_V2_2_32.ipynb</strong> implementation. Its role is to convert raw multi-asset market
+              data into a more stable and decision-relevant latent state before reinforcement learning begins.
+            </p>
+            <p class="hero-subtitle">
+              Instead of sending handcrafted features straight into SAC, the code first performs:
+              <strong>return engineering</strong>, <strong>rolling normalization</strong>,
+              <strong>cross-asset covariance construction</strong>, <strong>self-supervised representation
+                learning</strong>,
+              and <strong>attention-based fusion</strong>. This reduces noise and makes downstream allocation decisions
+              more robust.
+            </p>
+            <div class="hero-actions">
+              <a href="#ssl" class="btn btn-primary">A. Self-Supervised Extraction</a>
+              <a href="#revol" class="btn btn-secondary">B. ReVOL-style Normalization</a>
+              <a href="#fusion" class="btn btn-secondary">C. Feature Fusion</a>
+            </div>
+          </div>
+
+          <div class="hero-visual">
+            <div class="hero-diagram">
+              <div class="diagram-title">Representation Layer Logic in the Notebook</div>
+              <div class="rep-flow">
+                <div class="flow-box">
+                  <strong>Raw Tensor Input</strong>
+                  <span>Multi-asset array with shape \(N \times T \times K\), where the notebook uses \(N=5\) assets and
+                    \(K=49\) features.</span>
+                </div>
+                <div class="arrow"></div>
+                <div class="flow-box">
+                  <strong>Preprocessing</strong>
+                  <span>Construct 1-step and 5-step returns, normalize indicators with rolling statistics, and
+                    precompute rolling covariance matrices.</span>
+                </div>
+                <div class="arrow"></div>
+                <div class="flow-box">
+                  <strong>Self-Supervised Modules</strong>
+                  <span>Temporal forecasting and masked relational reconstruction produce richer latent structure before
+                    RL training.</span>
+                </div>
+                <div class="arrow"></div>
+                <div class="flow-box">
+                  <strong>Attention Fusion</strong>
+                  <span>Long-horizon, short-horizon, relation, amount, and cap features are integrated into a policy
+                    state.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section reveal" id="ssl">
+      <div class="section-card">
+        <div class="section-inner">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow"></div>
+              <h2>Self-Supervised Feature Extraction</h2>
+            </div>
+            <div class="section-note">
+              The notebook pretrains a StableFormer backbone before SAC optimization. This stage is important because
+              the
+              model first learns temporal and structural patterns from the data itself, rather than forcing the policy
+              network to learn everything from reward signals alone.
+            </div>
+          </div>
+
+          <div class="section-grid">
+            <div class="panel">
+              <h3>What the current code actually does</h3>
+              <p>
+                In <strong>StableFormer</strong>, the representation backbone has three major parts:
+                <strong>FeatureRelationModule</strong>, <strong>short FuturePredictionModule</strong>, and
+                <strong>long FuturePredictionModule</strong>. The notebook then combines these outputs through
+                <strong>FeatureCombineModule</strong> before sending the final state into <strong>SACAgent</strong>.
+              </p>
+              <p>
+                The self-supervised phase specifically trains the relation module plus the two future modules so that
+                the
+                system can extract both cross-sectional and temporal information before RL fine-tuning.
+              </p>
+
+              <div class="module-stack">
+                <div class="module-card">
+                  <div class="module-top">
+                    <div>
+                      <div class="module-kicker">Module 1</div>
+                      <h4 class="module-name">FuturePredictionModule</h4>
+                    </div>
+                    <div class="signal-badge">1-step + 5-step Forecasting</div>
+                  </div>
+
+                  <div class="info-grid">
+                    <div class="info-cell">
+                      <div class="label">Purpose</div>
+                      <div class="value">Learn directional and temporal information from rolling OHLCV windows.</div>
+                    </div>
+                    <div class="info-cell">
+                      <div class="label">Input</div>
+                      <div class="value">Historical price-volume tensor \(O\_price\_total\).</div>
+                    </div>
+                    <div class="info-cell">
+                      <div class="label">Targets in code</div>
+                      <div class="value">
+                        <ul class="bullet-list">
+                          <li>1-step forward return</li>
+                          <li>5-step forward return</li>
+                        </ul>
+                      </div>
+                    </div>
+                    <div class="info-cell">
+                      <div class="label">Why it matters</div>
+                      <div class="value">
+                        <ul class="bullet-list">
+                          <li>1-step target captures short-term price reaction</li>
+                          <li>5-step target captures medium-horizon drift and persistence</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="benefit-ribbon">
+                    <div class="benefit-chip">Dual-horizon supervision</div>
+                    <div class="benefit-chip">Shared encoder, richer signals</div>
+                    <div class="benefit-chip">Useful for downstream portfolio control</div>
+                  </div>
+                </div>
+
+                <div class="module-card">
+                  <div class="module-top">
+                    <div>
+                      <div class="module-kicker">Module 2</div>
+                      <h4 class="module-name">FeatureRelationModule</h4>
+                    </div>
+                    <div class="signal-badge">Masked Reconstruction</div>
+                  </div>
+
+                  <div class="info-grid">
+                    <div class="info-cell">
+                      <div class="label">Purpose</div>
+                      <div class="value">Learn structural relationships across indicators and assets at the current time
+                        step.</div>
+                    </div>
+                    <div class="info-cell">
+                      <div class="label">Input</div>
+                      <div class="value">
+                        Concatenation of:
+                        <ul class="bullet-list">
+                          <li>44-dimensional statistical / technical feature block</li>
+                          <li>rolling covariance matrix features</li>
+                        </ul>
+                      </div>
+                    </div>
+                    <div class="info-cell">
+                      <div class="label">SSL objective</div>
+                      <div class="value">Random masking + reconstruction of hidden factor structure.</div>
+                    </div>
+                    <div class="info-cell">
+                      <div class="label">Why it matters</div>
+                      <div class="value">
+                        <ul class="bullet-list">
+                          <li>captures cross-factor dependence</li>
+                          <li>captures cross-asset co-movement structure</li>
+                          <li>stabilizes latent state before RL</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="benefit-ribbon">
+                    <div class="benefit-chip">Cross-sectional awareness</div>
+                    <div class="benefit-chip">Covariance-sensitive encoding</div>
+                    <div class="benefit-chip">Better than flat feature concatenation</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <aside class="spotlight-panel">
+              <div class="visual-card">
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <g fill="none" stroke="white" stroke-opacity="0.34" stroke-width="1.2">
+                    <path d="M8 68 C18 42, 28 50, 38 32 S58 18, 68 38 S82 64, 92 24" />
+                    <path d="M8 80 C18 60, 28 62, 38 50 S58 34, 68 56 S82 44, 92 48" />
+                    <path d="M8 34 C20 40, 30 26, 44 34 S62 62, 74 56 S86 28, 92 40" />
+                  </g>
+                  <g fill="rgba(255,255,255,0.18)">
+                    <circle cx="18" cy="68" r="3.5" />
+                    <circle cx="38" cy="32" r="4.2" />
+                    <circle cx="68" cy="38" r="5.5" />
+                    <circle cx="82" cy="64" r="4" />
+                  </g>
+                  <g fill="rgba(255,255,255,0.12)">
+                    <rect x="14" y="18" width="16" height="10" rx="4"></rect>
+                    <rect x="36" y="18" width="24" height="10" rx="4"></rect>
+                    <rect x="64" y="18" width="22" height="10" rx="4"></rect>
+                  </g>
+                </svg>
+                <div class="visual-copy">
+                  <h4>Temporal + Structural Pretraining</h4>
+                  <p>
+                    One module learns where returns may go next; the other learns how indicators and assets relate to
+                    one another.
+                  </p>
+                </div>
+              </div>
+
+              <div class="what-why-card">
+                <h4>Two key messages</h4>
+                <div class="two-col-points">
+                  <div class="point-box">
+                    <strong>What we do</strong>
+                    <span>
+                      We pretrain with multi-horizon forecasting and masked relational reconstruction before SAC
+                      optimization.
+                    </span>
+                  </div>
+                  <div class="point-box">
+                    <strong>What we gain</strong>
+                    <span>
+                      The policy starts from cleaner temporal signals and more structured latent features, reducing
+                      representation burden during RL training.
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          <div class="code-highlights">
+            <div class="code-card reveal">
+              <div class="code-header">
+                <div class="code-header-left">
+                  <div class="dots">
+                    <span class="dot red"></span>
+                    <span class="dot yellow"></span>
+                    <span class="dot green"></span>
+                  </div>
+                  <div class="file-label">Stableformer_V2_2_32.ipynb · FuturePredictionModule</div>
+                </div>
+                <div class="code-tag">Code Highlight 1</div>
+              </div>
+
+              <div class="code-meta">
+                <h4>FuturePredictionModule in the notebook</h4>
+                <p>
+                  The actual notebook implements a temporal modeling block that transforms OHLCV history into predictive
+                  representations, then supervises them with 1-step and 5-step forward returns. It is not merely a
+                  forecasting head; it also constructs latent sample features such as drift-like and volatility-like
+                  terms.
+                </p>
+                <div class="code-benefits">
+                  <div class="code-benefit">1-step / 5-step return supervision</div>
+                  <div class="code-benefit">temporal encoder + decoder pipeline</div>
+                  <div class="code-benefit">latent state extraction for SAC</div>
+                </div>
+              </div>
+
+              <pre><code>
+<span class="line" data-ln="1"><span class="kw">class</span> <span class="fn">FuturePredictionModule</span>(<span class="va">nn</span>.<span class="va">Module</span>):</span>
+<span class="line" data-ln="2">    <span class="kw">def</span> <span class="fn">forward</span>(<span class="va">self</span>, <span class="va">O_price_total</span>, <span class="va">horizon</span><span class="op">=</span><span class="nm">1</span>):</span>
+<span class="line" data-ln="3">        <span class="cm"># split OHLCV and compute transformed log features</span></span>
+<span class="line" data-ln="4">        <span class="va">price_x</span> <span class="op">=</span> <span class="va">torch</span>.<span class="va">stack</span>([<span class="va">log_o</span>, <span class="va">log_h</span>, <span class="va">log_l</span>, <span class="va">log_c</span>], <span class="va">dim</span><span class="op">=</span><span class="op">-</span><span class="nm">1</span>)</span>
+<span class="line" data-ln="5">        <span class="va">vol_x</span> <span class="op">=</span> <span class="va">log_v</span>.<span class="va">unsqueeze</span>(<span class="op">-</span><span class="nm">1</span>)</span>
+<span class="line" data-ln="6"></span>
+<span class="line" data-ln="7">        <span class="cm"># estimate conditional drift / volatility</span></span>
+<span class="line" data-ln="8">        <span class="va">mu_tilde_p</span>, <span class="va">sigma_p</span>, <span class="va">_</span> <span class="op">=</span> <span class="va">self</span>.<span class="va">rve_price</span>(<span class="va">price_x</span>, <span class="va">log_c_bn</span>)</span>
+<span class="line" data-ln="9">        <span class="va">mu_tilde_v</span>, <span class="va">sigma_v</span>, <span class="va">_</span> <span class="op">=</span> <span class="va">self</span>.<span class="va">rve_vol</span>(<span class="va">vol_x</span>, <span class="va">log_v_bn</span>)</span>
+<span class="line" data-ln="10"></span>
+<span class="line" data-ln="11">        <span class="cm"># encode sequence with transformer-style backbone</span></span>
+<span class="line" data-ln="12">        <span class="va">x_enc</span> <span class="op">=</span> <span class="va">self</span>.<span class="va">enc_price_proj</span>(<span class="va">enc_price</span>) <span class="op">+</span> <span class="va">self</span>.<span class="va">enc_vol_proj</span>(<span class="va">enc_vol</span>)</span>
+<span class="line" data-ln="13">        <span class="va">x_dec</span> <span class="op">=</span> <span class="va">self</span>.<span class="va">dec_price_proj</span>(<span class="va">dec_price</span>) <span class="op">+</span> <span class="va">self</span>.<span class="va">dec_vol_proj</span>(<span class="va">dec_vol</span>)</span>
+<span class="line" data-ln="14"></span>
+<span class="line" data-ln="15">        <span class="cm"># produce prediction and latent state</span></span>
+<span class="line" data-ln="16">        <span class="va">pred_returns</span> <span class="op">=</span> <span class="va">torch</span>.<span class="va">expm1</span>(<span class="va">log_ret_hat</span>)</span>
+<span class="line" data-ln="17">        <span class="kw">return</span> <span class="va">s_out</span>, <span class="va">pred_returns</span>, <span class="va">loss</span></span>
+              </code></pre>
+            </div>
+
+            <div class="code-card reveal">
+              <div class="code-header">
+                <div class="code-header-left">
+                  <div class="dots">
+                    <span class="dot red"></span>
+                    <span class="dot yellow"></span>
+                    <span class="dot green"></span>
+                  </div>
+                  <div class="file-label">Stableformer_V2_2_32.ipynb · FeatureRelationModule</div>
+                </div>
+                <div class="code-tag">Code Highlight 2</div>
+              </div>
+
+              <div class="code-meta">
+                <h4>FeatureRelationModule in the notebook</h4>
+                <p>
+                  This module separates current-time statistical features from covariance features, applies random
+                  masking
+                  on the statistics, and reconstructs them through an attention-based encoder-decoder path. The
+                  objective
+                  is to force the representation to encode dependence structure rather than memorize raw features.
+                </p>
+                <div class="code-benefits">
+                  <div class="code-benefit">masked self-supervision</div>
+                  <div class="code-benefit">covariance-aware relation modeling</div>
+                  <div class="code-benefit">cross-asset latent structure</div>
+                </div>
+              </div>
+
+              <pre><code>
+<span class="line" data-ln="1"><span class="kw">class</span> <span class="fn">FeatureRelationModule</span>(<span class="va">nn</span>.<span class="va">Module</span>):</span>
+<span class="line" data-ln="2">    <span class="kw">def</span> <span class="fn">forward</span>(<span class="va">self</span>, <span class="va">O_related_t</span>, <span class="va">mask_ratio</span><span class="op">=</span><span class="nm">0.5</span>, <span class="va">compute_loss</span><span class="op">=</span><span class="va">None</span>):</span>
+<span class="line" data-ln="3">        <span class="va">O_stat</span> <span class="op">=</span> <span class="va">O_related_t</span>[..., <span class="op">:</span><span class="nm">44</span>]</span>
+<span class="line" data-ln="4">        <span class="va">O_cov_matrix</span> <span class="op">=</span> <span class="va">O_related_t</span>[..., <span class="nm">44</span><span class="op">:</span>]</span>
+<span class="line" data-ln="5"></span>
+<span class="line" data-ln="6">        <span class="cm"># random mask on current factor statistics</span></span>
+<span class="line" data-ln="7">        <span class="va">mask</span> <span class="op">=</span> <span class="va">torch</span>.<span class="va">rand_like</span>(<span class="va">O_stat</span>) <span class="op">&lt;</span> <span class="va">actual_ratio</span></span>
+<span class="line" data-ln="8">        <span class="va">O_stat_masked</span> <span class="op">=</span> <span class="va">O_stat</span> <span class="op">*</span> (<span class="op">~</span><span class="va">mask</span>)</span>
+<span class="line" data-ln="9">        <span class="va">O_related_t_masked</span> <span class="op">=</span> <span class="va">torch</span>.<span class="va">cat</span>([<span class="va">O_stat_masked</span>, <span class="va">O_cov_matrix</span>], <span class="va">dim</span><span class="op">=</span><span class="op">-</span><span class="nm">1</span>)</span>
+<span class="line" data-ln="10"></span>
+<span class="line" data-ln="11">        <span class="cm"># relational encoder-decoder pathway</span></span>
+<span class="line" data-ln="12">        <span class="va">x</span> <span class="op">=</span> <span class="va">self</span>.<span class="va">input_proj</span>(<span class="va">O_related_t_masked</span>)</span>
+<span class="line" data-ln="13">        <span class="va">encoder_output</span>, <span class="va">total_diversity_loss</span> <span class="op">=</span> <span class="va">...</span></span>
+<span class="line" data-ln="14">        <span class="va">X_m_dec_proj</span> <span class="op">=</span> <span class="va">self</span>.<span class="va">output_proj</span>(<span class="va">X_m_dec_batch</span>)</span>
+<span class="line" data-ln="15">        <span class="va">reconstruction_loss</span> <span class="op">=</span> <span class="va">F</span>.<span class="va">mse_loss</span>(<span class="va">X_m_dec_proj</span>[<span class="va">mask</span>], <span class="va">O_stat</span>[<span class="va">mask</span>])</span>
+<span class="line" data-ln="16">        <span class="kw">return</span> <span class="va">encoder_output</span>, <span class="va">loss</span></span>
+              </code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section reveal" id="revol">
+      <div class="section-card">
+        <div class="section-inner">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow"></div>
+              <h2>ReVOL-style Conditional Normalization</h2>
+            </div>
+            <div class="section-note">
+              This part deserves separate emphasis because the notebook does not rely only on static preprocessing.
+              Inside <strong>ReturnVolatilityEstimator</strong>, StableFormer learns conditional drift-like and
+              volatility-like summaries, then transforms returns into a normalized innovation space.
+            </div>
+          </div>
+
+          <div class="revol-highlight">
+            <div class="revol-badge">Method Highlight</div>
+            <h3
+              style="margin:0 0 14px; font-size:1.8rem; letter-spacing:-0.04em; color:var(--green-1); position:relative; z-index:1;">
+              Learnable normalization under non-stationary markets
+            </h3>
+            <p
+              style="margin:0 0 14px; color:var(--ink-soft); line-height:1.82; font-size:1rem; position:relative; z-index:1;">
+              Gold, silver, treasury proxies, and reserve-related assets often exhibit heteroskedastic returns and
+              regime-sensitive behavior. A fixed rolling z-score can be too rigid because it assumes local stationarity
+              over a chosen window.
+            </p>
+            <p
+              style="margin:0 0 14px; color:var(--ink-soft); line-height:1.82; font-size:1rem; position:relative; z-index:1;">
+              In the notebook, the model estimates context-dependent return statistics and converts raw observations
+              into
+              innovation-like terms, which are substantially more stable for later attention fusion and SAC learning.
+            </p>
+
+            <div class="formula-card">
+              <div class="formula-label">Normalized innovation</div>
+              <div class="formula-main">
+                \[
+                \varepsilon_t = \frac{r_t - \mu_t}{\sigma_t}
+                \]
+              </div>
+              <div class="formula-explain">
+                Here, \(r_t\) is the observed return, \(\mu_t\) is the conditional mean estimate, and
+                \(\sigma_t\) is the conditional volatility estimate. The model uses this to build a more stationary
+                latent signal.
+              </div>
+            </div>
+
+            <div class="advantage-grid">
+              <div class="adv-card">
+                <div class="mini">Property</div>
+                <div class="big">time-varying</div>
+              </div>
+              <div class="adv-card">
+                <div class="mini">Property</div>
+                <div class="big">learnable</div>
+              </div>
+              <div class="adv-card">
+                <div class="mini">Property</div>
+                <div class="big">condition-aware</div>
+              </div>
+              <div class="adv-card">
+                <div class="mini">Benefit</div>
+                <div class="big">more robust than static preprocessing</div>
+              </div>
+            </div>
+
+            <div class="summary-banner">
+              ReVOL-style normalization is treated as a model component, not just a manual preprocessing step. That
+              makes
+              the representation space better aligned with changing market volatility regimes.
+            </div>
+          </div>
+
+          <div style="margin-top:24px;" class="section-grid">
+            <div class="panel">
+              <h3>What we do and why it helps</h3>
+              <div class="module-stack">
+                <div class="module-card">
+                  <div class="module-top">
+                    <div>
+                      <div class="module-kicker">Problem</div>
+                      <h4 class="module-name">Heteroskedastic and regime-dependent returns</h4>
+                    </div>
+                    <div class="signal-badge">Market non-stationarity</div>
+                  </div>
+                  <p style="padding-left:8px;">
+                    The code works on macro-sensitive assets, where mean and volatility can shift over time. This makes
+                    a single global normalization unreliable.
+                  </p>
+                </div>
+
+                <div class="module-card">
+                  <div class="module-top">
+                    <div>
+                      <div class="module-kicker">Limitation</div>
+                      <h4 class="module-name">Static rolling standardization is too rigid</h4>
+                    </div>
+                    <div class="signal-badge">Fixed transformation</div>
+                  </div>
+                  <p style="padding-left:8px;">
+                    The notebook still applies rolling normalization to indicators, but the return modeling path goes
+                    further by estimating conditional drift and volatility within the learned architecture itself.
+                  </p>
+                </div>
+
+                <div class="module-card">
+                  <div class="module-top">
+                    <div>
+                      <div class="module-kicker">Our solution</div>
+                      <h4 class="module-name">ReturnVolatilityEstimator</h4>
+                    </div>
+                    <div class="signal-badge">Adaptive signal stabilization</div>
+                  </div>
+                  <p style="padding-left:8px;">
+                    The module computes learned conditional statistics from sequence context, then standardizes price
+                    and
+                    volume behavior before later prediction and fusion. This makes the hidden state less sensitive to
+                    raw
+                    scale instability.
+                  </p>
+                  <div class="benefit-ribbon">
+                    <div class="benefit-chip">regime-aware feature extraction</div>
+                    <div class="benefit-chip">improved cross-time comparability</div>
+                    <div class="benefit-chip">supports downstream policy stability</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <aside class="spotlight-panel">
+              <div class="visual-card revol">
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <g fill="none" stroke="white" stroke-opacity="0.32" stroke-width="1.3">
+                    <path d="M10 70 C20 40, 30 50, 40 26 S60 12, 70 42 S82 72, 92 24" />
+                    <path d="M10 78 C20 58, 30 60, 40 52 S60 40, 70 54 S82 48, 92 50" />
+                  </g>
+                  <g fill="rgba(255,255,255,0.16)">
+                    <rect x="16" y="18" width="16" height="12" rx="5"></rect>
+                    <rect x="38" y="18" width="24" height="12" rx="5"></rect>
+                    <rect x="68" y="18" width="16" height="12" rx="5"></rect>
+                  </g>
+                  <g fill="rgba(255,255,255,0.2)">
+                    <circle cx="40" cy="26" r="4.5"></circle>
+                    <circle cx="70" cy="42" r="5.2"></circle>
+                    <circle cx="84" cy="50" r="4"></circle>
+                  </g>
+                </svg>
+                <div class="visual-copy">
+                  <h4>Conditional mean-volatility estimation</h4>
+                  <p>
+                    The normalization is embedded inside the representation pipeline, instead of being frozen outside
+                    the model.
+                  </p>
+                </div>
+              </div>
+
+              <div class="what-why-card">
+                <h4>Two key messages</h4>
+                <div class="two-col-points">
+                  <div class="point-box">
+                    <strong>What we do</strong>
+                    <span>
+                      We estimate \(\mu_t\) and \(\sigma_t\) conditionally and transform returns into normalized
+                      innovations.
+                    </span>
+                  </div>
+                  <div class="point-box">
+                    <strong>What we gain</strong>
+                    <span>
+                      More stable latent signals under changing macro and volatility regimes than under naive fixed
+                      preprocessing.
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          <div class="code-highlights">
+            <div class="code-card reveal">
+              <div class="code-header">
+                <div class="code-header-left">
+                  <div class="dots">
+                    <span class="dot red"></span>
+                    <span class="dot yellow"></span>
+                    <span class="dot green"></span>
+                  </div>
+                  <div class="file-label">Stableformer_V2_2_32.ipynb · ReturnVolatilityEstimator</div>
+                </div>
+                <div class="code-tag">Code Highlight 3</div>
+              </div>
+
+              <div class="code-meta">
+                <h4>ReturnVolatilityEstimator in the notebook</h4>
+                <p>
+                  This module uses an attention-LSTM style mechanism to estimate weighted mean and weighted volatility.
+                  The outputs are then used inside the future prediction path to create normalized residual-style
+                  features.
+                </p>
+                <div class="code-benefits">
+                  <div class="code-benefit">conditional drift estimation</div>
+                  <div class="code-benefit">conditional volatility estimation</div>
+                  <div class="code-benefit">innovation-based latent features</div>
+                </div>
+              </div>
+
+              <pre><code>
+<span class="line" data-ln="1"><span class="kw">class</span> <span class="fn">ReturnVolatilityEstimator</span>(<span class="va">nn</span>.<span class="va">Module</span>):</span>
+<span class="line" data-ln="2">    <span class="kw">def</span> <span class="fn">forward</span>(<span class="va">self</span>, <span class="va">x_seq</span>, <span class="va">log_ret</span>):</span>
+<span class="line" data-ln="3">        <span class="va">x</span> <span class="op">=</span> <span class="va">torch</span>.<span class="va">tanh</span>(<span class="va">self</span>.<span class="va">fc</span>(<span class="va">x_seq</span>))</span>
+<span class="line" data-ln="4">        <span class="va">h</span>, <span class="va">_</span> <span class="op">=</span> <span class="va">self</span>.<span class="va">lstm</span>(<span class="va">x</span>)</span>
+<span class="line" data-ln="5">        <span class="va">q</span> <span class="op">=</span> <span class="va">h</span>[:, <span class="op">-</span><span class="nm">1</span>, :]</span>
+<span class="line" data-ln="6">        <span class="va">scores</span> <span class="op">=</span> (<span class="va">h</span> <span class="op">*</span> <span class="va">q</span>.<span class="va">unsqueeze</span>(<span class="nm">1</span>)).<span class="va">sum</span>(<span class="op">-</span><span class="nm">1</span>)</span>
+<span class="line" data-ln="7">        <span class="va">alpha</span> <span class="op">=</span> <span class="va">F</span>.<span class="va">softmax</span>(<span class="va">scores</span>, <span class="va">dim</span><span class="op">=</span><span class="nm">1</span>)</span>
+<span class="line" data-ln="8"></span>
+<span class="line" data-ln="9">        <span class="va">mu_tilde</span> <span class="op">=</span> (<span class="va">alpha</span> <span class="op">*</span> <span class="va">log_ret</span>).<span class="va">sum</span>(<span class="va">dim</span><span class="op">=</span><span class="nm">1</span>)</span>
+<span class="line" data-ln="10">        <span class="va">var</span> <span class="op">=</span> (<span class="va">alpha</span> <span class="op">*</span> (<span class="va">log_ret</span> <span class="op">-</span> <span class="va">mu_tilde</span>.<span class="va">unsqueeze</span>(<span class="nm">1</span>)).<span class="va">pow</span>(<span class="nm">2</span>)).<span class="va">sum</span>(<span class="va">dim</span><span class="op">=</span><span class="nm">1</span>)</span>
+<span class="line" data-ln="11">        <span class="va">sigma</span> <span class="op">=</span> <span class="va">torch</span>.<span class="va">sqrt</span>(<span class="va">var</span> <span class="op">+</span> <span class="va">self</span>.<span class="va">eps</span>)</span>
+<span class="line" data-ln="12">        <span class="kw">return</span> <span class="va">mu_tilde</span>, <span class="va">sigma</span>, <span class="va">alpha</span></span>
+              </code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section reveal" id="fusion">
+      <div class="section-card">
+        <div class="section-inner">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow"></div>
+              <h2>Feature Fusion for Decision Making</h2>
+            </div>
+            <div class="section-note">
+              The last step in the Representation Layer is to organize heterogeneous information into a policy state.
+              The
+              notebook uses <strong>FeatureCombineModule</strong> and attention blocks rather than relying on simple
+              flat concatenation.
+            </div>
+          </div>
+
+          <div class="section-grid">
+            <div class="panel">
+              <h3>How the notebook fuses features</h3>
+              <p>
+                The final state is built from several sources:
+                long-horizon predictive features, short-horizon predictive features, relation features, current amount /
+                holdings information, and dynamic cap constraints.
+              </p>
+              <p>
+                Instead of directly stacking everything into one vector and hoping the actor learns the interactions,
+                the
+                code applies attention-based fusion through <strong>FeatureCombineModule</strong> and uses that output
+                as
+                the flattened state for SAC critics and policy.
+              </p>
+
+              <div class="module-card" style="margin-top:18px;">
+                <div class="module-top">
+                  <div>
+                    <div class="module-kicker">Fusion mechanism</div>
+                    <h4 class="module-name">FeatureCombineModule</h4>
+                  </div>
+                  <div class="signal-badge">Two-stage selective aggregation</div>
+                </div>
+
+                <div class="fusion-flow" style="padding-left:8px;">
+                  <div class="fusion-row">
+                    <div class="fusion-pill">\(s_{long}\)</div>
+                    <div class="fusion-pill">\(s_{short}\)</div>
+                    <div class="fusion-pill">\(s_{relate}\)</div>
+                  </div>
+                  <div class="fusion-row">
+                    <span class="fusion-arrow">↓</span>
+                    <div class="fusion-pill">future attention + relation attention</div>
+                  </div>
+                  <div class="fusion-row">
+                    <div class="fusion-pill">\(s_{amount}\)</div>
+                    <div class="fusion-pill">dynamic caps</div>
+                  </div>
+                  <div class="fusion-row">
+                    <span class="fusion-arrow">↓</span>
+                    <div class="fusion-pill">integrated state tensor</div>
+                  </div>
+                  <div class="fusion-row">
+                    <div class="fusion-pill">flattened policy state for SAC</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="benefit-ribbon" style="margin-top:18px;">
+                <div class="benefit-chip">Avoids naive flattening</div>
+                <div class="benefit-chip">Keeps structure across multiple signal types</div>
+                <div class="benefit-chip">Produces cleaner RL state input</div>
+              </div>
+            </div>
+
+            <aside class="spotlight-panel">
+              <div class="visual-card fusion">
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <g fill="rgba(255,255,255,0.14)">
+                    <rect x="12" y="18" width="22" height="12" rx="5"></rect>
+                    <rect x="38" y="18" width="22" height="12" rx="5"></rect>
+                    <rect x="64" y="18" width="22" height="12" rx="5"></rect>
+                    <rect x="20" y="44" width="24" height="12" rx="5"></rect>
+                    <rect x="56" y="44" width="24" height="12" rx="5"></rect>
+                    <rect x="34" y="72" width="32" height="12" rx="6"></rect>
+                  </g>
+                  <g fill="none" stroke="white" stroke-opacity="0.34" stroke-width="1.2">
+                    <path d="M23 30 L32 44" />
+                    <path d="M49 30 L32 44" />
+                    <path d="M75 30 L68 44" />
+                    <path d="M32 56 L50 72" />
+                    <path d="M68 56 L50 72" />
+                  </g>
+                  <g fill="rgba(255,255,255,0.22)">
+                    <circle cx="32" cy="44" r="4.2"></circle>
+                    <circle cx="68" cy="44" r="4.2"></circle>
+                    <circle cx="50" cy="72" r="5"></circle>
+                  </g>
+                </svg>
+                <div class="visual-copy">
+                  <h4>Structured aggregation before policy input</h4>
+                  <p>
+                    Attention is used to decide what matters, instead of forcing all features into a plain unstructured
+                    vector.
+                  </p>
+                </div>
+              </div>
+
+              <div class="what-why-card">
+                <h4>Two key messages</h4>
+                <div class="two-col-points">
+                  <div class="point-box">
+                    <strong>What we do</strong>
+                    <span>
+                      We fuse predictive, relational, positional, and cap information through staged attention
+                      interactions.
+                    </span>
+                  </div>
+                  <div class="point-box">
+                    <strong>What we gain</strong>
+                    <span>
+                      The actor and critics receive a more compact, structured, and decision-relevant latent state than
+                      from direct concatenation.
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          <div class="code-highlights">
+            <div class="code-card reveal">
+              <div class="code-header">
+                <div class="code-header-left">
+                  <div class="dots">
+                    <span class="dot red"></span>
+                    <span class="dot yellow"></span>
+                    <span class="dot green"></span>
+                  </div>
+                  <div class="file-label">Stableformer_V2_2_32.ipynb · FeatureCombineModule / SAC state construction
+                  </div>
+                </div>
+                <div class="code-tag">Code Highlight 4</div>
+              </div>
+
+              <div class="code-meta">
+                <h4>FeatureCombineModule and state building</h4>
+                <p>
+                  The code explicitly fuses long-term prediction features, short-term prediction features, relation
+                  embeddings, passive holdings, and optional dynamic caps. This is the exact bridge between
+                  representation learning and the final reinforcement learning control system.
+                </p>
+                <div class="code-benefits">
+                  <div class="code-benefit">heterogeneous state fusion</div>
+                  <div class="code-benefit">position-aware representation</div>
+                  <div class="code-benefit">cap-aware RL input</div>
+                </div>
+              </div>
+
+              <pre><code>
+<span class="line" data-ln="1"><span class="kw">class</span> <span class="fn">FeatureCombineModule</span>(<span class="va">nn</span>.<span class="va">Module</span>):</span>
+<span class="line" data-ln="2">    <span class="kw">def</span> <span class="fn">forward</span>(<span class="va">self</span>, <span class="va">s_long</span>, <span class="va">s_short</span>, <span class="va">s_relate</span>, <span class="va">s_amount</span>, <span class="va">s_caps</span><span class="op">=</span><span class="va">None</span>):</span>
+<span class="line" data-ln="3">        <span class="va">s_long</span> <span class="op">=</span> <span class="va">self</span>.<span class="va">proj_long</span>(<span class="va">s_long</span>)</span>
+<span class="line" data-ln="4">        <span class="va">s_short</span> <span class="op">=</span> <span class="va">self</span>.<span class="va">proj_short</span>(<span class="va">s_short</span>)</span>
+<span class="line" data-ln="5">        <span class="va">s_future</span>, <span class="va">_</span> <span class="op">=</span> <span class="va">self</span>.<span class="va">future_att</span>(<span class="va">s_long</span>, <span class="va">s_short</span>, <span class="va">s_short</span>)</span>
+<span class="line" data-ln="6">        <span class="va">s_mix</span>, <span class="va">_</span> <span class="op">=</span> <span class="va">self</span>.<span class="va">relate_att</span>(<span class="va">s_future</span>, <span class="va">s_relate</span>, <span class="va">s_relate</span>)</span>
+<span class="line" data-ln="7"></span>
+<span class="line" data-ln="8">        <span class="kw">if</span> <span class="va">s_caps</span> <span class="kw">is not</span> <span class="va">None</span>:</span>
+<span class="line" data-ln="9">            <span class="va">s_context</span> <span class="op">=</span> <span class="va">torch</span>.<span class="va">cat</span>([<span class="va">s_amount</span>, <span class="va">s_caps</span>], <span class="va">dim</span><span class="op">=</span><span class="op">-</span><span class="nm">1</span>)</span>
+<span class="line" data-ln="10">        <span class="kw">else</span>:</span>
+<span class="line" data-ln="11">            <span class="va">s_context</span> <span class="op">=</span> <span class="va">s_amount</span></span>
+<span class="line" data-ln="12"></span>
+<span class="line" data-ln="13">        <span class="va">s_state</span> <span class="op">=</span> <span class="va">torch</span>.<span class="va">cat</span>([<span class="va">s_mix</span>, <span class="va">s_context</span>], <span class="va">dim</span><span class="op">=</span><span class="op">-</span><span class="nm">1</span>)</span>
+<span class="line" data-ln="14">        <span class="kw">return</span> <span class="va">s_state</span></span>
+<span class="line" data-ln="15"></span>
+<span class="line" data-ln="16"><span class="kw">def</span> <span class="fn">build_state_from_raw</span>(<span class="va">O_price</span>, <span class="va">O_related</span>, <span class="va">s_amount</span>, <span class="va">caps</span>):</span>
+<span class="line" data-ln="17">    <span class="va">s_long</span>, <span class="va">s_short</span>, <span class="va">s_relate</span> <span class="op">=</span> <span class="va">ssl_encoder</span>.<span class="va">encode</span>(<span class="va">O_price</span>, <span class="va">O_related</span>)</span>
+<span class="line" data-ln="18">    <span class="va">s_final</span> <span class="op">=</span> <span class="va">combine_module</span>(<span class="va">s_long</span>, <span class="va">s_short</span>, <span class="va">s_relate</span>, <span class="va">s_amount</span>, <span class="va">caps</span>)</span>
+<span class="line" data-ln="19">    <span class="kw">return</span> <span class="va">flatten_state</span>(<span class="va">s_final</span>)</span>
+              </code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <!-- Sidebar overlay -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">Site Navigation</div>
+      <button class="sidebar-close" id="closeSidebar" aria-label="Close navigation">✕</button>
+    </div>
+
+    <nav class="nav-list">
+      <div class="nav-group">
+        <a class="nav-main" href="index.html">Home Page</a>
+      </div>
+
+      <div class="nav-group">
+        <a class="nav-main">Background</a>
+        <div class="nav-sub">
+          <a href="dollar-peg-dilemma.html">The Dollar Peg Dilemma</a>
+          <a href="problem-design-goals.html">Problem &amp; Design Goals</a>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <a class="nav-main" href="framework-overview.html">StableFormer Framework Overview</a>
+        <div class="nav-sub">
+          <a href="representation-layer.html">Representation Layer</a>
+          <a href="policy-layer.html">Policy Layer</a>
+          <a href="constraint-execution.html">Constraint &amp; Execution</a>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <a class="nav-main" href="results-evaluation.html">Results &amp; Evaluation</a>
+      </div>
+
+      <div class="nav-group">
+        <a class="nav-main" href="strengths-limits-benchmarking.html">Strengths, Limits &amp; Benchmarking</a>
+      </div>
+
+      <div class="nav-group">
+        <a class="nav-main" href="outlook-implications.html">Outlook &amp; Implications</a>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      StableFormer Project Website<br />
+      Click any title to navigate to the corresponding page.
+    </div>
+  </aside>
+
+  <!-- Floating Nav Button -->
+  <button class="nav-toggle" id="navToggle" aria-label="Open navigation">
+    <div class="bars">
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+  </button>
+
+  <script>
+    const revealEls = document.querySelectorAll('.reveal');
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('show');
+        }
+      });
+    }, { threshold: 0.12 });
+    const navToggle = document.getElementById('navToggle');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    const closeSidebar = document.getElementById('closeSidebar');
+
+    function openSidebar() {
+      sidebar.classList.add('active');
+      overlay.classList.add('active');
+    }
+
+    function closeNav() {
+      sidebar.classList.remove('active');
+      overlay.classList.remove('active');
+    }
+
+    navToggle.addEventListener('click', openSidebar);
+    closeSidebar.addEventListener('click', closeNav);
+    overlay.addEventListener('click', closeNav);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeNav();
+      }
+    });
+
+    revealEls.forEach((el) => observer.observe(el));
+  </script>
+</body>
+
+</html>
